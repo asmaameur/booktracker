@@ -656,7 +656,7 @@ Covers and PDFs can be uploaded instead of linking to another website. Send the 
 
 ## Reading statistics and goals — *Reader*
 
-A book counts as finished when its status becomes **Read** (the date is kept in `user_books.finished_at`; moving it back to another status removes it). Pages read are counted when progress moves forward in the reader.
+A book counts as finished when its status becomes **Read** (the date is kept in `user_books.finished_at`; moving it back to another status removes it). Pages read are counted when a reader gets further in a book than ever before (`user_books.furthest_page`); going back and rereading adds nothing, and neither does a jump of more than 500 pages at once.
 
 ### `GET /stats/reading?year=`
 

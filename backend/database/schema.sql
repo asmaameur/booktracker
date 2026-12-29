@@ -331,3 +331,18 @@ ALTER TABLE users ADD CONSTRAINT users_birth_date_check
 
 COMMENT ON COLUMN users.birth_date IS 'Optional; only the account owner sees it. The age is calculated from it.';
 COMMENT ON COLUMN users.avatar_url IS 'Optional profile picture uploaded by the user (served from /uploads/avatars)';
+
+-- The furthest page counted as read in each book, so that going back and
+-- rereading does not add to the "pages read" statistics again.
+ALTER TABLE user_books ADD COLUMN IF NOT EXISTS furthest_page INTEGER;
+
+-- Books already in a library: everything up to the saved page was counted.
+-- The updated_at trigger is paused so "last opened" dates do not change.
+ALTER TABLE user_books DISABLE TRIGGER user_books_set_updated_at;
+UPDATE user_books SET furthest_page = current_page WHERE furthest_page IS NULL;
+ALTER TABLE user_books ENABLE TRIGGER user_books_set_updated_at;
+
+ALTER TABLE user_books ALTER COLUMN furthest_page SET DEFAULT 0;
+ALTER TABLE user_books ALTER COLUMN furthest_page SET NOT NULL;
+
+COMMENT ON COLUMN user_books.furthest_page IS 'Furthest page counted in reading_activity; never goes back';

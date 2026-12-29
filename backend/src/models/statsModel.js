@@ -1,7 +1,7 @@
 const { pool } = require('../config/db');
 const { toBook } = require('./bookModel');
 
-// Adds pages to today's reading activity (called when progress moves forward).
+// Adds pages to today's reading activity (called when a reader reaches new pages).
 async function recordPages(userId, pages, db = pool) {
   if (!(pages > 0)) return;
   await db.query(

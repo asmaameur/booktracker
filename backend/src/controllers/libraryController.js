@@ -1,3 +1,4 @@
+const { withTransaction } = require('../config/db');
 const HttpError = require('../utils/HttpError');
 const { parseId } = require('../middleware/validate');
 const bookModel = require('../models/bookModel');
@@ -13,6 +14,9 @@ async function assertBookExists(bookId) {
     throw new HttpError(404, 'This book does not exist or has been removed.', { code: 'BOOK_NOT_FOUND' });
   }
 }
+
+// A longer jump than this in one save is someone skipping ahead, not reading.
+const MAX_PAGES_PER_SAVE = 500;
 
 function notInLibrary() {
   return new HttpError(404, 'This book is not in your library.', { code: 'NOT_IN_LIBRARY' });
@@ -73,11 +77,23 @@ async function getProgress(req, res) {
 async function saveProgress(req, res) {
   const bookId = parseId(req.params.bookId, 'book id');
   await assertBookExists(bookId);
-  const before = await userBookModel.findForUser(req.user.id, bookId);
 
   let entry;
   try {
-    entry = await userBookModel.saveProgress(req.user.id, bookId, req.validated);
+    entry = await withTransaction(async (client) => {
+      const before = await userBookModel.lockPosition(req.user.id, bookId, client);
+      const saved = await userBookModel.saveProgress(req.user.id, bookId, req.validated, client);
+
+      // Only pages the reader had not reached before count towards today's
+      // reading (for "pages this week"): going back and rereading adds nothing.
+      const advanced = saved.currentPage - before.currentPage;
+      const newPages = saved.currentPage - Math.max(before.currentPage, before.furthestPage);
+      if (newPages > 0 && advanced <= MAX_PAGES_PER_SAVE) {
+        await statsModel.recordPages(req.user.id, newPages, client);
+        await userBookModel.setFurthestPage(req.user.id, bookId, saved.currentPage, client);
+      }
+      return saved;
+    });
   } catch (err) {
     if (err.code === '23514') {
       throw new HttpError(400, 'Current page cannot be greater than the total number of pages.', {
@@ -87,10 +103,6 @@ async function saveProgress(req, res) {
     }
     throw err;
   }
-  // Pages moved forward count towards today's reading (for "pages this week").
-  // Jumping back, or a jump of more than 500 pages at once, is not counted.
-  const advanced = entry.currentPage - (before?.currentPage ?? 0);
-  if (advanced > 0 && advanced <= 500) await statsModel.recordPages(req.user.id, advanced);
   res.json({ progress: toProgress(bookId, entry), message: 'Progress saved.' });
 }
 

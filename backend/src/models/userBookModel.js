@@ -144,6 +144,24 @@ async function saveProgress(userId, bookId, { currentPage, totalPages }, db = po
   return findForUser(userId, bookId, db);
 }
 
+// Adds the book to the reader's library if needed and locks their entry until
+// the transaction ends, so two saves at once cannot count the same pages.
+async function lockPosition(userId, bookId, db) {
+  await db.query('INSERT INTO user_books (user_id, book_id) VALUES ($1, $2) ON CONFLICT (user_id, book_id) DO NOTHING', [
+    userId,
+    bookId,
+  ]);
+  const { rows } = await db.query(
+    'SELECT current_page, furthest_page FROM user_books WHERE user_id = $1 AND book_id = $2 FOR UPDATE',
+    [userId, bookId]
+  );
+  return { currentPage: rows[0].current_page, furthestPage: rows[0].furthest_page };
+}
+
+async function setFurthestPage(userId, bookId, page, db = pool) {
+  await db.query('UPDATE user_books SET furthest_page = $3 WHERE user_id = $1 AND book_id = $2', [userId, bookId, page]);
+}
+
 async function countForBook(bookId, db = pool) {
   const { rows } = await db.query('SELECT COUNT(*)::int AS count FROM user_books WHERE book_id = $1', [bookId]);
   return rows[0].count;
@@ -183,6 +201,8 @@ module.exports = {
   updateStatus,
   remove,
   saveProgress,
+  lockPosition,
+  setFurthestPage,
   countForBook,
   deleteForBook,
   countByStatus,
