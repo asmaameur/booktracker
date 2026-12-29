@@ -34,7 +34,6 @@ BookTracker is a digital library web application. Readers browse a book catalogu
 booktracker/
 ├── backend/    Express REST API (MVC: models, views, controllers, middleware, routes)
 ├── frontend/   React + Vite single-page application
-├── docs/       Project guide: how the whole app works, file by file
 ├── README.md
 └── .gitignore
 ```
@@ -44,7 +43,6 @@ booktracker/
 | [backend/README.md](backend/README.md)         | Backend setup, environment variables, database, emails, security   |
 | [backend/API.md](backend/API.md)               | Every endpoint, with request and response examples                 |
 | [frontend/README.md](frontend/README.md)       | Frontend setup, pages, structure, design system                    |
-| [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) | How the whole app works, and the file where each feature lives     |
 
 ## Getting started
 
