@@ -818,6 +818,26 @@
   text-align: right;
 }
 
+/* ---- Page tracker (books without a PDF) ---- */
+
+.page-tracker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.page-tracker .field {
+  flex: 1 1 130px;
+  max-width: 200px;
+}
+
+/* Lines the button up with the inputs, below the height of their labels, so
+   it stays in place when an error message appears. */
+.page-tracker .btn {
+  margin-top: calc(var(--text-sm) * 1.5 + var(--space-2));
+}
+
 /* ---- Reviews: sorting, paging, helpful votes ---- */
 
 .reviews__toolbar {

@@ -104,6 +104,10 @@ It is applied by a small script in `index.html` before the page draws, so it nev
 **Controls.**
 - Arrow keys or Page Up/Down turn pages, and `+` / `-` zoom.
 
+### Books without a PDF
+
+Readers can type in the page they are on (`components/books/PageTracker.jsx`), from the book's page or with "Update page" in My Library. The total number of pages is optional; reaching it marks the book as Read.
+
 ### Responsive layout
 
 | Width                       | Navigation                                     |

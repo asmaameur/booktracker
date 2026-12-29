@@ -6,6 +6,7 @@ import BookCover from '../../components/books/BookCover';
 import ReviewsSection from '../../components/books/ReviewsSection';
 import AlsoLiked from '../../components/books/AlsoLiked';
 import { RatingSummary } from '../../components/books/Rating';
+import PageTracker from '../../components/books/PageTracker';
 import StatusPicker from '../../components/books/StatusPicker';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import { BackLink, ProgressMeter } from '../../components/ui/Display';
@@ -67,7 +68,11 @@ function LibraryPanel({ book, entry, onChange }) {
         <h2 id="library-panel-title" className="library-panel__title">
           Not in your library yet
         </h2>
-        <p className="muted">Add it to your To Read shelf, or open it now: reading adds it automatically.</p>
+        <p className="muted">
+          {book.hasPdf
+            ? 'Add it to your To Read shelf, or open it now: reading adds it automatically.'
+            : 'Reading your own copy? Add it to your library to keep track of your page.'}
+        </p>
         <div className="library-panel__actions">
           <Button icon={Plus} onClick={add} loading={busy === 'add'}>
             Add to my library
@@ -90,6 +95,9 @@ function LibraryPanel({ book, entry, onChange }) {
         percent={entry.progressPercent}
         status={entry.readingStatus}
       />
+      {!book.hasPdf && (
+        <PageTracker entry={entry} onSaved={(progress) => onChange({ ...entry, ...progress })} />
+      )}
       <div className="library-panel__actions">
         {readButton}
         <Button variant="danger-ghost" icon={Trash2} onClick={() => setConfirmRemove(true)}>
@@ -181,7 +189,8 @@ export default function BookDetailsPage() {
 
           {!book.hasPdf && (
             <Alert type="info" title="Not available to read yet">
-              The librarian has not added a PDF for this book.
+              The librarian has not added a PDF for this book. If you have your own copy, you can still track your page
+              from your library.
             </Alert>
           )}
 

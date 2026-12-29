@@ -41,7 +41,7 @@ function ContinueReading({ entry }) {
             </Button>
           )}
           <Button as={Link} to={`/app/books/${book.id}`} variant="secondary">
-            Book details
+            {book.hasPdf ? 'Book details' : 'Update my page'}
           </Button>
         </div>
       </div>

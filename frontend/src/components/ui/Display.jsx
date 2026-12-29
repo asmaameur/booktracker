@@ -49,7 +49,21 @@ export function StatTile({ icon: Icon, label, value, note }) {
 
 export function ProgressMeter({ currentPage, totalPages, percent, status, label }) {
   const value = Math.max(0, Math.min(100, percent ?? 0));
-  const pages = totalPages ? `Page ${formatNumber(currentPage)} of ${formatNumber(totalPages)}` : 'Not started';
+  let pages = 'Not started';
+  if (totalPages) pages = `Page ${formatNumber(currentPage)} of ${formatNumber(totalPages)}`;
+  else if (currentPage > 0) pages = `Page ${formatNumber(currentPage)}`;
+
+  // On a page of a book of unknown length there is no percentage to show.
+  if (!label && !totalPages && currentPage > 0) {
+    return (
+      <div className="meter">
+        <div className="meter__labels">
+          <span>{pages}</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`meter ${status === 'read' ? 'meter--read' : ''}`}>
       <div className="meter__labels">

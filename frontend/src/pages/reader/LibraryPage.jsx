@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Library, Trash2 } from 'lucide-react';
+import { BookOpen, Bookmark, Library, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import BookCover from '../../components/books/BookCover';
-import { ConfirmDialog } from '../../components/ui/Modal';
+import PageTracker from '../../components/books/PageTracker';
+import Modal, { ConfirmDialog } from '../../components/ui/Modal';
 import { PageHeader, ProgressMeter, StatusBadge } from '../../components/ui/Display';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { libraryApi } from '../../api';
@@ -23,7 +24,7 @@ const EMPTY_TEXT = {
   read: 'Books you finish will gather here.',
 };
 
-function LibraryItem({ entry, onStatusChange, onRemove, busy }) {
+function LibraryItem({ entry, onStatusChange, onTrack, onRemove, busy }) {
   const { book } = entry;
   const started = entry.currentPage > 0;
   const statusId = `status-${entry.id}`;
@@ -74,7 +75,15 @@ function LibraryItem({ entry, onStatusChange, onRemove, busy }) {
             {started ? 'Continue' : 'Read'}
           </Button>
         ) : (
-          <span className="badge badge--muted">No PDF yet</span>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Bookmark}
+            onClick={() => onTrack(entry)}
+            aria-label={`Update my page in ${book.title}`}
+          >
+            Update page
+          </Button>
         )}
         <Button
           variant="danger-ghost"
@@ -97,6 +106,7 @@ export default function LibraryPage() {
   const status = params.get('status') || '';
   const library = useApi((signal) => libraryApi.list(status || undefined, signal), [status]);
   const [busyId, setBusyId] = useState(null);
+  const [toTrack, setToTrack] = useState(null);
   const [toRemove, setToRemove] = useState(null);
   const [removing, setRemoving] = useState(false);
 
@@ -135,7 +145,7 @@ export default function LibraryPage() {
       <PageHeader
         eyebrow="Your shelves"
         title="My Library"
-        description="Only you can see this library. Change a book's status as you read; your page is saved automatically."
+        description="Only you can see this library. Change a book's status as you read; your page is saved automatically in the PDF reader."
         actions={
           <Button as={Link} to="/app/catalogue" variant="secondary">
             Find more books
@@ -179,12 +189,25 @@ export default function LibraryPage() {
                 entry={entry}
                 busy={busyId === entry.id}
                 onStatusChange={changeStatus}
+                onTrack={setToTrack}
                 onRemove={setToRemove}
               />
             ))}
           </ul>
         )}
       </div>
+
+      <Modal open={Boolean(toTrack)} title={toTrack?.book.title} onClose={() => setToTrack(null)}>
+        {toTrack && (
+          <PageTracker
+            entry={toTrack}
+            onSaved={() => {
+              setToTrack(null);
+              library.reload();
+            }}
+          />
+        )}
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(toRemove)}
