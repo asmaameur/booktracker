@@ -15,5 +15,8 @@ router.patch('/:bookId', validate(validators.updateStatus), controller.updateSta
 router.delete('/:bookId', controller.removeFromLibrary);
 router.get('/:bookId/progress', controller.getProgress);
 router.put('/:bookId/progress', validate(validators.progress), controller.saveProgress);
+router.get('/:bookId/bookmarks', controller.listBookmarks);
+router.put('/:bookId/bookmarks/:page', validate(validators.bookmark), controller.saveBookmark);
+router.delete('/:bookId/bookmarks/:page', controller.deleteBookmark);
 
 module.exports = router;

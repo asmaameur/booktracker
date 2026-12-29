@@ -121,25 +121,26 @@ async function remove(userId, bookId, db = pool) {
 
 // Saves the reader's position, adding the book to their library if needed.
 // Status moves forward automatically: "to read" becomes "reading" once a page
-// is saved, and reaching the last page marks the book as "read".
-async function saveProgress(userId, bookId, { currentPage, totalPages }, db = pool) {
+// is saved, and reaching the last page marks the book as "read", unless
+// `finished` is false (the reader skipped ahead and has not confirmed it).
+async function saveProgress(userId, bookId, { currentPage, totalPages, finished = true }, db = pool) {
   await db.query(
     `INSERT INTO user_books AS ub (user_id, book_id, reading_status, current_page, total_pages)
      VALUES (
        $1, $2,
-       CASE WHEN $4::int IS NOT NULL AND $3::int >= $4::int THEN 'read' ELSE 'reading' END,
+       CASE WHEN $5::boolean AND $4::int IS NOT NULL AND $3::int >= $4::int THEN 'read' ELSE 'reading' END,
        $3, $4
      )
      ON CONFLICT (user_id, book_id) DO UPDATE SET
        current_page = EXCLUDED.current_page,
        total_pages = COALESCE(EXCLUDED.total_pages, ub.total_pages),
        reading_status = CASE
-         WHEN COALESCE(EXCLUDED.total_pages, ub.total_pages) IS NOT NULL
+         WHEN $5::boolean AND COALESCE(EXCLUDED.total_pages, ub.total_pages) IS NOT NULL
               AND EXCLUDED.current_page >= COALESCE(EXCLUDED.total_pages, ub.total_pages) THEN 'read'
          WHEN ub.reading_status = 'to_read' THEN 'reading'
          ELSE ub.reading_status
        END`,
-    [userId, bookId, currentPage, totalPages ?? null]
+    [userId, bookId, currentPage, totalPages ?? null, finished]
   );
   return findForUser(userId, bookId, db);
 }

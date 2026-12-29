@@ -43,7 +43,7 @@ The full list of endpoints, with request and response examples, is in [API.md](A
 4. **Add the sample books and the admin account**
 
    ```bash
-   npm run db:seed           # 10 public-domain classics with covers and PDFs
+   npm run db:seed           # 115 public-domain books in 12 genres, with PDFs
    npm run db:create-admin   # uses ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD
    ```
 
@@ -101,6 +101,8 @@ The screens people see are the React app in [`../frontend`](../frontend). `views
 erDiagram
     users ||--o{ user_books : "has in library"
     books ||--o{ user_books : "is in"
+    users ||--o{ bookmarks : "marks pages with"
+    books ||--o{ bookmarks : "has"
     users ||--o{ email_verification_tokens : "confirms email with"
 
     users {
@@ -133,6 +135,16 @@ erDiagram
         varchar reading_status "to_read | reading | read"
         int current_page
         int total_pages
+        int furthest_page
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    bookmarks {
+        int id PK
+        int user_id FK
+        int book_id FK
+        int page
+        text note
         timestamptz created_at
         timestamptz updated_at
     }

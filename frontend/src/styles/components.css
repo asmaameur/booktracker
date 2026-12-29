@@ -1231,6 +1231,13 @@
   grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
 }
 
+/* Five tiles: keep them on one row on wide screens. */
+@media (min-width: 1160px) {
+  .stat-row--five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 .stat {
   display: grid;
   gap: var(--space-2);

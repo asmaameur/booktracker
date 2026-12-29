@@ -40,6 +40,10 @@ export const libraryApi = {
   getProgress: (bookId, signal) => request(`/library/${bookId}/progress`, { signal }),
   saveProgress: (bookId, data, { keepalive } = {}) =>
     request(`/library/${bookId}/progress`, { method: 'PUT', body: data, keepalive }),
+  bookmarks: (bookId, signal) => request(`/library/${bookId}/bookmarks`, { signal }),
+  saveBookmark: (bookId, page, note) =>
+    request(`/library/${bookId}/bookmarks/${page}`, { method: 'PUT', body: { note } }),
+  deleteBookmark: (bookId, page) => request(`/library/${bookId}/bookmarks/${page}`, { method: 'DELETE' }),
 };
 
 export const adminApi = {

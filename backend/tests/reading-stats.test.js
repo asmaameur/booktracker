@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, teardown, createUser, createBook, api } = require('./helpers');
+const { setup, teardown, createUser, createBook, api, pool } = require('./helpers');
 
 let admin;
 let reader;
@@ -73,6 +73,8 @@ test('only pages not reached before count as read', async () => {
   await save(60); // 10 new pages
   const s = await stats(reader);
   assert.equal(s.pages.thisWeek, 60);
+  await save(5); // turning back does not lower the total
+  assert.equal((await stats(reader)).pages.total, 60);
   assert.equal(s.pages.lastWeek.at(-1).pages, 60);
   assert.equal((await stats(other)).pages.thisWeek, 0);
 });
@@ -115,4 +117,47 @@ test('stats are for readers only, and the goal can be removed', async () => {
   const removed = await api('DELETE', '/stats/goal', { token: reader.token });
   assert.equal(removed.status, 200);
   assert.equal(removed.data.stats.goal, null);
+});
+
+test('the streak counts days in a row, and survives until a day is missed', async () => {
+  const who = await createUser();
+  const setDays = async (...daysAgo) => {
+    await pool.query('DELETE FROM reading_activity WHERE user_id = $1', [who.user.id]);
+    for (const n of daysAgo) {
+      await pool.query('INSERT INTO reading_activity (user_id, day, pages) VALUES ($1, CURRENT_DATE - $2::int, 5)', [who.user.id, n]);
+    }
+    return (await stats(who)).streak;
+  };
+  assert.deepEqual(await setDays(), { current: 0, best: 0, readToday: false });
+  assert.deepEqual(await setDays(0), { current: 1, best: 1, readToday: true });
+  assert.deepEqual(await setDays(1, 2, 3), { current: 3, best: 3, readToday: false });
+  assert.deepEqual(await setDays(2, 3), { current: 0, best: 2, readToday: false });
+  assert.deepEqual(await setDays(0, 1, 5, 6, 7, 8), { current: 2, best: 4, readToday: true });
+});
+
+test('rereading keeps the streak going without adding pages', async () => {
+  const who = await createUser();
+  const book = await createBook(admin.token);
+  const save = (currentPage) =>
+    api('PUT', `/library/${book.id}/progress`, { token: who.token, body: { currentPage, totalPages: 100 } });
+  await save(50);
+  await pool.query('UPDATE reading_activity SET day = CURRENT_DATE - 1 WHERE user_id = $1', [who.user.id]);
+  await save(50); // the same page: nothing was read
+  assert.equal((await stats(who)).streak.readToday, false);
+  await save(40);
+  const s = await stats(who);
+  assert.deepEqual(s.streak, { current: 2, best: 2, readToday: true });
+  assert.equal(s.pages.lastWeek.at(-1).pages, 0);
+});
+
+test('skipping to the last page can be saved without finishing the book', async () => {
+  const who = await createUser();
+  const book = await createBook(admin.token);
+  const save = (body) => api('PUT', `/library/${book.id}/progress`, { token: who.token, body: { totalPages: 100, ...body } });
+  assert.equal((await save({ currentPage: 100, finished: 'no' })).status, 400);
+  assert.equal((await save({ currentPage: 100, finished: false })).data.progress.readingStatus, 'reading');
+  assert.equal((await stats(who)).finishedThisYear, 0);
+  assert.equal((await save({ currentPage: 100 })).data.progress.readingStatus, 'read');
+  // A finished book stays finished when it is opened again.
+  assert.equal((await save({ currentPage: 100, finished: false })).data.progress.readingStatus, 'read');
 });

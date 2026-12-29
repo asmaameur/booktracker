@@ -4,6 +4,8 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/TextLayer.css';
 import {
   ArrowLeft,
+  Bookmark,
+  BookmarkCheck,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
@@ -16,6 +18,8 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import BookmarksDialog from '../../components/books/BookmarksDialog';
+import { ConfirmDialog } from '../../components/ui/Modal';
 import { ThemeToggle } from '../../components/layout/Brand';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '../../components/ui/States';
 import { booksApi, libraryApi } from '../../api';
@@ -154,6 +158,21 @@ export default function ReaderPage({ mode = 'reader' }) {
   const [documentError, setDocumentError] = useState(null);
   const [save, setSave] = useState({ status: 'idle' });
 
+  // Someone who skipped ahead to the last page may not have finished the
+  // book, so they are asked before it is marked as Read.
+  const [askFinished, setAskFinished] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const skippedRef = useRef(false);
+  const askedRef = useRef(false);
+
+  // Bookmarks load on their own: the book opens even if they cannot.
+  const bookmarks = useApi(
+    async (signal) => (isPreview ? [] : (await libraryApi.bookmarks(id, signal)).bookmarks),
+    [id, isPreview]
+  );
+  const [showBookmarks, setShowBookmarks] = useState(false);
+  const noteDrafts = useRef(new Map());
+
   const pageRef = useRef(page);
   const numPagesRef = useRef(numPages);
   const savedPageRef = useRef(null);
@@ -177,6 +196,8 @@ export default function ReaderPage({ mode = 'reader' }) {
     const start = Math.min(Math.max(1, saved), total);
     statusRef.current = meta.data?.progress?.readingStatus ?? null;
     savedPageRef.current = saved > 0 ? start : null;
+    // Left on the last page without finishing: ask again rather than assume.
+    if (saved > 0 && start === total && statusRef.current !== 'read') skippedRef.current = true;
     setDocumentError(null);
     setNumPages(total);
     setPage(start);
@@ -187,10 +208,12 @@ export default function ReaderPage({ mode = 'reader' }) {
     async (targetPage, { manual = false } = {}) => {
       if (isPreview || !numPagesRef.current) return;
       setSave({ status: 'saving' });
+      const skippedToEnd = skippedRef.current && targetPage === numPagesRef.current;
       try {
         const { progress } = await libraryApi.saveProgress(bookId, {
           currentPage: targetPage,
           totalPages: numPagesRef.current,
+          finished: !skippedToEnd,
         });
         savedPageRef.current = progress.currentPage;
         setSave({ status: pageRef.current === progress.currentPage ? 'saved' : 'pending', at: progress.updatedAt });
@@ -199,6 +222,11 @@ export default function ReaderPage({ mode = 'reader' }) {
           toast.success('You reached the last page. The book is now marked as Read.', 'Finished!');
         }
         statusRef.current = progress.readingStatus;
+        const stillThere = pageRef.current === targetPage;
+        if (skippedToEnd && stillThere && progress.readingStatus !== 'read' && (manual || !askedRef.current)) {
+          askedRef.current = true;
+          setAskFinished(true);
+        }
       } catch (error) {
         setSave({ status: 'error', error });
         if (manual) toast.error(error.message);
@@ -206,6 +234,20 @@ export default function ReaderPage({ mode = 'reader' }) {
     },
     [bookId, isPreview, toast]
   );
+
+  const markFinished = async () => {
+    setFinishing(true);
+    try {
+      const { entry } = await libraryApi.updateStatus(bookId, 'read');
+      statusRef.current = entry.readingStatus;
+      setAskFinished(false);
+      toast.success('The book is now marked as Read.', 'Finished!');
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setFinishing(false);
+    }
+  };
 
   // Automatic saving, shortly after the reader stops turning pages.
   useEffect(() => {
@@ -223,7 +265,15 @@ export default function ReaderPage({ mode = 'reader' }) {
       if (!numPagesRef.current || current === savedPageRef.current) return;
       savedPageRef.current = current;
       libraryApi
-        .saveProgress(bookId, { currentPage: current, totalPages: numPagesRef.current }, { keepalive: true })
+        .saveProgress(
+          bookId,
+          {
+            currentPage: current,
+            totalPages: numPagesRef.current,
+            finished: !(skippedRef.current && current === numPagesRef.current),
+          },
+          { keepalive: true }
+        )
         .catch(() => {});
     };
     const onVisibility = () => document.visibilityState === 'hidden' && flush();
@@ -248,13 +298,17 @@ export default function ReaderPage({ mode = 'reader' }) {
 
   const goTo = useCallback((target) => {
     const total = numPagesRef.current || 1;
-    setPage(Math.min(Math.max(1, target), total));
+    const next = Math.min(Math.max(1, target), total);
+    if (next > pageRef.current + 1) skippedRef.current = true;
+    if (next < total) askedRef.current = false;
+    setPage(next);
   }, []);
 
   // Keyboard: arrows and Page Up/Down turn pages, + and - zoom.
   useEffect(() => {
     const onKey = (event) => {
       if (event.target.closest('input, select, textarea, [contenteditable]') || event.metaKey || event.ctrlKey) return;
+      if (document.querySelector('dialog[open]')) return;
       if (event.key === 'ArrowRight' || event.key === 'PageDown') goTo(pageRef.current + 1);
       else if (event.key === 'ArrowLeft' || event.key === 'PageUp') goTo(pageRef.current - 1);
       else if (event.key === '+' || event.key === '=') setZoomIndex((z) => Math.min(z + 1, ZOOM_STEPS.length - 1));
@@ -351,6 +405,7 @@ export default function ReaderPage({ mode = 'reader' }) {
   }
 
   const ready = Boolean(numPages) && pdf.status === 'ready' && !documentError;
+  const isBookmarked = Boolean(bookmarks.data?.some((b) => b.page === page));
 
   return (
     <div className="reader">
@@ -398,6 +453,18 @@ export default function ReaderPage({ mode = 'reader' }) {
             </button>
           </div>
           <ThemeToggle />
+          {!isPreview && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setShowBookmarks(true)}
+              disabled={!ready || !bookmarks.data}
+              aria-label={isBookmarked ? 'Bookmarks and notes (this page is bookmarked)' : 'Bookmarks and notes'}
+              title="Bookmarks and notes"
+            >
+              {isBookmarked ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
+            </button>
+          )}
           {!isPreview && (
             <Button
               variant="secondary"
@@ -471,6 +538,34 @@ export default function ReaderPage({ mode = 'reader' }) {
           <SaveStatus save={save} isPreview={isPreview} onRetry={() => persist(page, { manual: true })} />
         </div>
       </footer>
+
+      {showBookmarks && (
+        <BookmarksDialog
+          bookId={bookId}
+          page={page}
+          bookmarks={bookmarks.data}
+          drafts={noteDrafts.current}
+          onChange={bookmarks.setData}
+          onGoTo={(target) => {
+            goTo(target);
+            setShowBookmarks(false);
+          }}
+          onClose={() => setShowBookmarks(false)}
+        />
+      )}
+
+      <ConfirmDialog
+        open={askFinished}
+        title="Did you finish this book?"
+        confirmLabel="Yes, mark as Read"
+        cancelLabel="Not yet"
+        tone="primary"
+        loading={finishing}
+        onConfirm={markFinished}
+        onCancel={() => setAskFinished(false)}
+      >
+        You skipped ahead to the last page. If you have not finished “{book?.title}”, it stays on your Reading shelf.
+      </ConfirmDialog>
     </div>
   );
 }

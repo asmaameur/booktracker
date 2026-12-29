@@ -1,4 +1,4 @@
-const { text, toInteger, isBlank } = require('./rules');
+const { text, optionalText, toInteger, isBlank } = require('./rules');
 const { READING_STATUSES } = require('../../models/userBookModel');
 
 const STATUS_MESSAGE = `Reading status must be one of: ${READING_STATUSES.join(', ')}.`;
@@ -45,7 +45,22 @@ function progress(body) {
     }
   }
 
-  return { errors, value: { currentPage, totalPages } };
+  // finished: false saves the last page without marking the book as read.
+  if (body.finished !== undefined && typeof body.finished !== 'boolean') {
+    errors.finished = 'Finished must be true or false.';
+  }
+
+  return { errors, value: { currentPage, totalPages, finished: body.finished !== false } };
 }
 
-module.exports = { addBook, updateStatus, listQuery, progress };
+const NOTE_MAX_LENGTH = 2000;
+
+function bookmark(body) {
+  const errors = {};
+  const note = optionalText(body.note);
+  if (!isBlank(body.note) && typeof body.note !== 'string') errors.note = 'The note must be text.';
+  else if (note && note.length > NOTE_MAX_LENGTH) errors.note = `Notes must be ${NOTE_MAX_LENGTH} characters or fewer.`;
+  return { errors, value: { note } };
+}
+
+module.exports = { addBook, updateStatus, listQuery, progress, bookmark };

@@ -346,3 +346,26 @@ ALTER TABLE user_books ALTER COLUMN furthest_page SET DEFAULT 0;
 ALTER TABLE user_books ALTER COLUMN furthest_page SET NOT NULL;
 
 COMMENT ON COLUMN user_books.furthest_page IS 'Furthest page counted in reading_activity; never goes back';
+
+-- ===========================================================================
+-- bookmarks: pages a reader marked in a book, each with an optional note.
+-- They are kept when the book leaves the reader's library.
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS bookmarks (
+  id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    INTEGER     NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  book_id    INTEGER     NOT NULL REFERENCES books (id) ON DELETE CASCADE,
+  page       INTEGER     NOT NULL,
+  note       TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT bookmarks_user_book_page_unique UNIQUE (user_id, book_id, page),
+  CONSTRAINT bookmarks_page_check  CHECK (page >= 1),
+  CONSTRAINT bookmarks_note_length CHECK (note IS NULL OR char_length(note) <= 2000)
+);
+
+CREATE INDEX IF NOT EXISTS bookmarks_book_id_idx ON bookmarks (book_id);
+
+DROP TRIGGER IF EXISTS bookmarks_set_updated_at ON bookmarks;
+CREATE TRIGGER bookmarks_set_updated_at
+  BEFORE UPDATE ON bookmarks FOR EACH ROW EXECUTE FUNCTION set_updated_at();

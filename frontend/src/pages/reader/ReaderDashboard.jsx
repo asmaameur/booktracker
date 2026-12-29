@@ -5,6 +5,7 @@ import BookCard from '../../components/books/BookCard';
 import BookCover from '../../components/books/BookCover';
 import Recommendations from '../../components/books/Recommendations';
 import ReadingGoal from '../../components/books/ReadingGoal';
+import StreakTile from '../../components/books/StreakTile';
 import { PageHeader, ProgressMeter, StatTile } from '../../components/ui/Display';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { booksApi, libraryApi, statsApi } from '../../api';
@@ -113,7 +114,8 @@ export default function ReaderDashboard() {
           )}
 
           <section className="dashboard-section" aria-label="Library summary">
-            <div className="stat-row">
+            <div className="stat-row stat-row--five">
+              {stats.data && <StreakTile streak={stats.data.stats.streak} />}
               <StatTile icon={Library} label="In my library" value={counts?.total ?? 0} />
               <StatTile icon={Bookmark} label="To Read" value={counts?.toRead ?? 0} />
               <StatTile icon={BookOpen} label="Reading" value={counts?.reading ?? 0} />

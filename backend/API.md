@@ -427,18 +427,26 @@ For a book never opened: `inLibrary: false`, `currentPage: 0`, `totalPages: null
 { "currentPage": 8, "totalPages": 100 }
 ```
 
-`currentPage` is required (at least 1). `totalPages` is optional after the first save; send it once the PDF has loaded.
+`currentPage` is required (at least 1). `totalPages` is optional after the first save; send it once the PDF has loaded. `"finished": false` saves the last page without marking the book as `read` (the reader skipped ahead).
 
 **200** `{ "progress": { … }, "message": "Progress saved." }`
 
 Saving also updates the library automatically:
 - A book not in the library yet is added with status `reading`.
 - A `to_read` book becomes `reading`.
-- Reaching the last page marks the book as `read`.
+- Reaching the last page marks the book as `read`, unless `finished` is `false`.
 
 Errors:
 - 400 `VALIDATION_ERROR`: includes a page beyond `totalPages`.
 - 404 `BOOK_NOT_FOUND`
+
+### Bookmarks
+
+A reader can bookmark any page, with an optional note (2000 characters at most). There is one bookmark per page. Bookmarks are private, and are kept when the book leaves the reader's library.
+
+- `GET /library/:bookId/bookmarks`: **200** `{ "bookmarks": [ { "id": 1, "bookId": 5, "page": 12, "note": "…", "createdAt": "…", "updatedAt": "…" } ] }`, ordered by page.
+- `PUT /library/:bookId/bookmarks/:page` with `{ "note": "…" }` (or `{}`): **200** `{ bookmark, message }`. Creates the bookmark or replaces its note.
+- `DELETE /library/:bookId/bookmarks/:page`: **200** `{ message }`, or 404 `BOOKMARK_NOT_FOUND`.
 
 ### Suggested reader flow
 
@@ -548,7 +556,7 @@ Marks another reader's review as helpful, or takes the vote back (one vote per r
 
 ### `GET /books/:id/similar` — *Any*
 
-"Readers also liked": up to 6 books rated 4–5 stars by the readers who rated this book 4–5 stars (most shared fans first), then books of the same genre.
+"Readers also liked": up to 6 books rated 4–5 stars by the readers who rated this book 4–5 stars (most shared fans first), then books by the same author, then of the same genre.
 
 ```json
 {
@@ -626,12 +634,12 @@ Body: `{ "genres": ["Fantasy", "Mystery"] }` replaces the whole set (an empty li
 
 ### `GET /recommendations?limit=`
 
-`limit` 1–24 (default 6). Each book is scored from the reader's favourite genres (strongest), the genres on their shelves, their own ratings (high ratings raise a genre, low ones lower it) and the book's average rating. Books they have read, are reading or have reviewed come last, and books already on their To Read shelf come just before those.
+`limit` 1–24 (default 6). Each book is scored from the reader's favourite genres, the genres and authors on their shelves (high ratings raise them, low ones lower them), what readers with similar tastes liked, and its average rating (books with few ratings count as average). The list then mixes genres and authors, and near-equal books change places each day. Books already in the reader's library, or that they reviewed, are never suggested, so the list can be empty. The scoring is in `src/services/recommender.js`.
 
 ```json
 {
   "books": [ { "id": 5, "title": "Dracula", "genre": "Horror", "…": "…",
-               "recommendation": { "reason": "Because you like Horror", "matchesPreferences": true, "alreadyInLibrary": false } } ],
+               "recommendation": { "reason": "Because you like Horror", "matchesPreferences": true } } ],
   "preferredGenres": ["Horror"],
   "hasPreferences": true,
   "hasHistory": true
@@ -668,6 +676,7 @@ A book counts as finished when its status becomes **Read** (the date is kept in 
     "year": 2026,
     "goal": { "target": 15, "finished": 11, "percent": 73 },
     "finishedThisYear": 11,
+    "streak": { "current": 5, "best": 12, "readToday": true },
     "byMonth": [1, 2, 1, 0, 1, 1, 1, 0, 1, 1, 2, 0],
     "recentlyFinished": [ { /* Book */ "finishedAt": "…" } ],
     "pages": { "thisWeek": 192, "total": 2343, "lastWeek": [ { "day": "2026-11-03", "pages": 34 } ] },
@@ -678,7 +687,7 @@ A book counts as finished when its status becomes **Read** (the date is kept in 
 }
 ```
 
-`goal` is `null` when no goal is set. `lastWeek` always has 7 days, today last.
+`goal` is `null` when no goal is set. `lastWeek` always has 7 days, today last. `streak` counts days in a row on which the reader turned pages (rereading included); the current one is kept until a whole day is missed.
 
 ### `PUT /stats/goal`
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Bookmark, Library, Trash2 } from 'lucide-react';
+import { BookOpen, Bookmark, Library, Search, SearchX, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import BookCover from '../../components/books/BookCover';
 import PageTracker from '../../components/books/PageTracker';
@@ -23,6 +23,34 @@ const EMPTY_TEXT = {
   reading: 'You are not reading anything right now. Open a book from your To Read shelf.',
   read: 'Books you finish will gather here.',
 };
+
+const SORTS = [
+  { value: 'recent', label: 'Last opened' },
+  { value: 'title', label: 'Title (A–Z)' },
+  { value: 'author', label: 'Author (A–Z)' },
+  { value: 'progress', label: 'Most progress' },
+];
+
+const byTitle = (a, b) => a.book.title.localeCompare(b.book.title);
+const COMPARE = {
+  title: byTitle,
+  author: (a, b) => a.book.author.localeCompare(b.book.author) || byTitle(a, b),
+  progress: (a, b) => b.progressPercent - a.progressPercent || b.currentPage - a.currentPage || byTitle(a, b),
+};
+
+// Lowercase without accents, so "bronte" finds "Brontë".
+const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+// The API sends the whole shelf, last opened first, so searching and sorting
+// happen here.
+function arrange(items, search, sort) {
+  const words = normalize(search).split(/\s+/).filter(Boolean);
+  const found = items.filter(({ book }) => {
+    const text = normalize(`${book.title} ${book.author}`);
+    return words.every((word) => text.includes(word));
+  });
+  return COMPARE[sort] ? found.sort(COMPARE[sort]) : found;
+}
 
 function LibraryItem({ entry, onStatusChange, onTrack, onRemove, busy }) {
   const { book } = entry;
@@ -104,6 +132,18 @@ export default function LibraryPage() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || '';
+  const sort = COMPARE[params.get('sort')] ? params.get('sort') : 'recent';
+  const [search, setSearch] = useState('');
+  const setParam = (key, value) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true }
+    );
   const library = useApi((signal) => libraryApi.list(status || undefined, signal), [status]);
   const [busyId, setBusyId] = useState(null);
   const [toTrack, setToTrack] = useState(null);
@@ -139,6 +179,7 @@ export default function LibraryPage() {
 
   const counts = library.data?.counts;
   const items = library.data?.items ?? [];
+  const shown = arrange(items, search, sort);
 
   return (
     <>
@@ -161,7 +202,7 @@ export default function LibraryPage() {
             role="tab"
             className="tab"
             aria-selected={status === tab.value}
-            onClick={() => setParams(tab.value ? { status: tab.value } : {}, { replace: true })}
+            onClick={() => setParam('status', tab.value)}
           >
             {tab.value && <span className={`dot dot--${tab.value}`} aria-hidden="true" />}
             {tab.label}
@@ -169,6 +210,43 @@ export default function LibraryPage() {
           </button>
         ))}
       </div>
+
+      {counts?.total > 0 && (
+        <div className="filters filters--two" role="search">
+          <div className="filters__search field__control">
+            <label htmlFor="library-search" className="visually-hidden">
+              Search my library by title or author
+            </label>
+            <Search className="input-icon" aria-hidden="true" />
+            <input
+              id="library-search"
+              type="search"
+              className="input input--with-icon"
+              placeholder="Search by title or author"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label htmlFor="library-sort" className="visually-hidden">
+              Sort by
+            </label>
+            <select
+              id="library-sort"
+              className="select"
+              value={sort}
+              onChange={(event) => setParam('sort', event.target.value === 'recent' ? '' : event.target.value)}
+            >
+              {SORTS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
 
       <div role="tabpanel" aria-label={TABS.find((t) => t.value === status)?.label}>
         {library.loading && !library.data ? (
@@ -181,9 +259,15 @@ export default function LibraryPage() {
               Browse the catalogue
             </Button>
           </EmptyState>
+        ) : shown.length === 0 ? (
+          <EmptyState icon={SearchX} title="No book found" text={`Nothing on this shelf matches “${search.trim()}”.`}>
+            <Button variant="secondary" onClick={() => setSearch('')}>
+              Clear the search
+            </Button>
+          </EmptyState>
         ) : (
           <ul className={`library-list ${library.loading ? 'is-refreshing' : ''}`}>
-            {items.map((entry) => (
+            {shown.map((entry) => (
               <LibraryItem
                 key={entry.id}
                 entry={entry}
