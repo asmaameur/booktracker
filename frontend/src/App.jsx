@@ -18,12 +18,15 @@ import ReaderDashboard from './pages/reader/ReaderDashboard';
 import CataloguePage from './pages/reader/CataloguePage';
 import BookDetailsPage from './pages/reader/BookDetailsPage';
 import LibraryPage from './pages/reader/LibraryPage';
+import OwnBookPage from './pages/reader/OwnBookPage';
+import RequestsPage from './pages/reader/RequestsPage';
 import ReadingStatsPage from './pages/reader/ReadingStatsPage';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBooksPage from './pages/admin/AdminBooksPage';
 import BookFormPage from './pages/admin/BookFormPage';
 import AdminBookDetailsPage from './pages/admin/AdminBookDetailsPage';
+import AdminRequestsPage from './pages/admin/AdminRequestsPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 
 import ProfilePage from './pages/shared/ProfilePage';
@@ -60,7 +63,10 @@ export default function App() {
               <Route index element={<ReaderDashboard />} />
               <Route path="catalogue" element={<CataloguePage />} />
               <Route path="books/:id" element={<BookDetailsPage />} />
+              <Route path="books/:id/edit" element={<OwnBookPage key="edit" />} />
               <Route path="library" element={<LibraryPage />} />
+              <Route path="library/add" element={<OwnBookPage key="add" />} />
+              <Route path="requests" element={<RequestsPage />} />
               <Route path="stats" element={<ReadingStatsPage />} />
               <Route path="profile" element={<ProfilePage />} />
             </Route>
@@ -74,6 +80,7 @@ export default function App() {
               <Route path="books/new" element={<BookFormPage key="new" />} />
               <Route path="books/:id" element={<AdminBookDetailsPage />} />
               <Route path="books/:id/edit" element={<BookFormPage key="edit" />} />
+              <Route path="requests" element={<AdminRequestsPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="profile" element={<ProfilePage />} />
             </Route>

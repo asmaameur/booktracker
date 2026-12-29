@@ -6,6 +6,12 @@ export const READING_STATUSES = [
 
 export const STATUS_LABELS = Object.fromEntries(READING_STATUSES.map((s) => [s.value, s.label]));
 
+export const REQUEST_STATUSES = {
+  waiting: { label: 'Waiting', badge: '' },
+  added: { label: 'Added', badge: 'badge--gold' },
+  declined: { label: 'Declined', badge: 'badge--muted' },
+};
+
 export const BOOK_SORTS = [
   { value: 'newest', label: 'Recently added' },
   { value: 'title', label: 'Title (A–Z)' },

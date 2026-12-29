@@ -10,8 +10,9 @@ const { toProgress } = require('../views/libraryView');
 // Every handler uses req.user.id from the verified login token, never an id
 // sent by the client, so readers can only reach their own library.
 
-async function assertBookExists(bookId) {
-  if (!(await bookModel.findById(bookId))) {
+// Another reader's private book counts as missing.
+async function assertBookExists(bookId, user) {
+  if (!(await bookModel.findForUser(bookId, user))) {
     throw new HttpError(404, 'This book does not exist or has been removed.', { code: 'BOOK_NOT_FOUND' });
   }
 }
@@ -35,7 +36,7 @@ async function listLibrary(req, res) {
 // POST /api/library
 async function addToLibrary(req, res) {
   const { bookId, readingStatus } = req.validated;
-  await assertBookExists(bookId);
+  await assertBookExists(bookId, req.user);
 
   let entry;
   try {
@@ -60,6 +61,10 @@ async function updateStatus(req, res) {
 // DELETE /api/library/:bookId
 async function removeFromLibrary(req, res) {
   const bookId = parseId(req.params.bookId, 'book id');
+  // A private book only exists in its owner's library: it is deleted instead.
+  if ((await bookModel.findForUser(bookId, req.user))?.isPrivate) {
+    throw new HttpError(409, 'This is your own book. Delete it to remove it from your library.', { code: 'PRIVATE_BOOK' });
+  }
   if (!(await userBookModel.remove(req.user.id, bookId))) throw notInLibrary();
   res.json({ message: 'Book removed from your library.' });
 }
@@ -68,7 +73,7 @@ async function removeFromLibrary(req, res) {
 // Works for any catalogue book: one the reader never opened returns page 0.
 async function getProgress(req, res) {
   const bookId = parseId(req.params.bookId, 'book id');
-  await assertBookExists(bookId);
+  await assertBookExists(bookId, req.user);
   const entry = await userBookModel.findForUser(req.user.id, bookId);
   res.json({ progress: toProgress(bookId, entry) });
 }
@@ -77,7 +82,7 @@ async function getProgress(req, res) {
 // Adds the book to the reader's library if it is not there yet.
 async function saveProgress(req, res) {
   const bookId = parseId(req.params.bookId, 'book id');
-  await assertBookExists(bookId);
+  await assertBookExists(bookId, req.user);
 
   let entry;
   try {
@@ -110,7 +115,7 @@ async function saveProgress(req, res) {
 // GET /api/library/:bookId/bookmarks
 async function listBookmarks(req, res) {
   const bookId = parseId(req.params.bookId, 'book id');
-  await assertBookExists(bookId);
+  await assertBookExists(bookId, req.user);
   res.json({ bookmarks: await bookmarkModel.listForBook(req.user.id, bookId) });
 }
 
@@ -119,7 +124,7 @@ async function listBookmarks(req, res) {
 async function saveBookmark(req, res) {
   const bookId = parseId(req.params.bookId, 'book id');
   const page = parseId(req.params.page, 'page number');
-  await assertBookExists(bookId);
+  await assertBookExists(bookId, req.user);
   const bookmark = await bookmarkModel.save(req.user.id, bookId, page, req.validated.note);
   res.json({ bookmark, message: `Page ${page} is bookmarked.` });
 }

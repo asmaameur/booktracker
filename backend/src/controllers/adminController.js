@@ -1,10 +1,13 @@
+const { withTransaction } = require('../config/db');
 const HttpError = require('../utils/HttpError');
 const { parseId } = require('../middleware/validate');
 const bookModel = require('../models/bookModel');
 const userModel = require('../models/userModel');
+const privateBookModel = require('../models/privateBookModel');
 const userBookModel = require('../models/userBookModel');
 const genreModel = require('../models/genreModel');
 const reviewModel = require('../models/reviewModel');
+const { removeUnusedUploads } = require('../utils/uploads');
 const { toStats, toAccount } = require('../views/adminView');
 const { toPagination } = require('../views/paginationView');
 
@@ -74,7 +77,14 @@ async function deleteUser(req, res) {
   }
 
   const { total: removedLibraryEntries } = await userBookModel.countForUser(user.id);
-  await userModel.remove(user.id);
+  // Their private books and files go with the account.
+  const files = await withTransaction(async (client) => {
+    await privateBookModel.lockOwner(user.id, client);
+    const urls = await privateBookModel.removeAllForOwner(user.id, client);
+    await userModel.remove(user.id, client);
+    return urls;
+  });
+  await removeUnusedUploads(files);
 
   res.json({ message: `${user.name}'s account has been deleted.`, removedLibraryEntries });
 }

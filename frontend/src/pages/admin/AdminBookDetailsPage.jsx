@@ -7,7 +7,7 @@ import ReviewsSection from '../../components/books/ReviewsSection';
 import { RatingSummary } from '../../components/books/Rating';
 import DeleteBookDialog from '../../components/books/DeleteBookDialog';
 import { BackLink } from '../../components/ui/Display';
-import { Alert, ErrorState, LoadingState } from '../../components/ui/States';
+import { Alert, EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { booksApi } from '../../api';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/misc';
@@ -35,6 +35,28 @@ export default function AdminBookDetailsPage() {
   }
 
   const { book, readerCount } = details.data;
+
+  // A reader's suggestion: it can be read, but not changed before it is accepted.
+  if (book.isPrivate) {
+    return (
+      <>
+        <BackLink to="/admin/requests?status=suggestions">Back to the suggestions</BackLink>
+        <EmptyState
+          icon={Eye}
+          title={book.title}
+          text={`By ${book.author}. A reader suggested this book. Accept it to add a cover and a description.`}
+        >
+          <Button as={Link} to="/admin/requests?status=suggestions">
+            Answer the suggestion
+          </Button>
+          <Button as={Link} to={`/admin/books/${book.id}/read`} variant="secondary">
+            Open the PDF
+          </Button>
+        </EmptyState>
+      </>
+    );
+  }
+
   const setSummary = ({ averageRating, ratingCount }) =>
     details.setData((data) => ({ ...data, book: { ...data.book, averageRating, ratingCount } }));
 

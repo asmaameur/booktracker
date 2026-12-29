@@ -4,6 +4,7 @@ import { BookOpen, Plus, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import BookCover from '../../components/books/BookCover';
 import ReviewsSection from '../../components/books/ReviewsSection';
+import OwnBookPanel from '../../components/books/OwnBookPanel';
 import AlsoLiked from '../../components/books/AlsoLiked';
 import { RatingSummary } from '../../components/books/Rating';
 import PageTracker from '../../components/books/PageTracker';
@@ -100,9 +101,11 @@ function LibraryPanel({ book, entry, onChange }) {
       )}
       <div className="library-panel__actions">
         {readButton}
-        <Button variant="danger-ghost" icon={Trash2} onClick={() => setConfirmRemove(true)}>
-          Remove from library
-        </Button>
+        {!book.isPrivate && (
+          <Button variant="danger-ghost" icon={Trash2} onClick={() => setConfirmRemove(true)}>
+            Remove from library
+          </Button>
+        )}
       </div>
 
       <ConfirmDialog
@@ -146,7 +149,9 @@ export default function BookDetailsPage() {
 
   return (
     <>
-      <BackLink to="/app/catalogue">Back to the catalogue</BackLink>
+      <BackLink to={book.isPrivate ? '/app/library' : '/app/catalogue'}>
+        {book.isPrivate ? 'Back to my library' : 'Back to the catalogue'}
+      </BackLink>
       <article className="book-detail">
         <div className="book-detail__cover">
           <BookCover book={book} eager />
@@ -156,9 +161,11 @@ export default function BookDetailsPage() {
           <span className="eyebrow">{book.genre}</span>
           <h1 className="book-detail__title">{book.title}</h1>
           <p className="book-detail__author">by {book.author}</p>
-          <a href="#reviews-title" className="book-detail__rating">
-            <RatingSummary averageRating={book.averageRating} ratingCount={book.ratingCount} />
-          </a>
+          {!book.isPrivate && (
+            <a href="#reviews-title" className="book-detail__rating">
+              <RatingSummary averageRating={book.averageRating} ratingCount={book.ratingCount} />
+            </a>
+          )}
 
           <dl className="book-detail__facts">
             {book.publicationYear && (
@@ -172,7 +179,7 @@ export default function BookDetailsPage() {
               <dd>{book.hasPdf ? 'PDF, readable here' : 'No PDF yet'}</dd>
             </div>
             <div>
-              <dt>In the catalogue since</dt>
+              <dt>{book.isPrivate ? 'Added' : 'In the catalogue since'}</dt>
               <dd>{formatDate(book.createdAt)}</dd>
             </div>
           </dl>
@@ -184,7 +191,7 @@ export default function BookDetailsPage() {
               ))}
             </div>
           ) : (
-            <p className="muted">No description has been written for this book yet.</p>
+            !book.isPrivate && <p className="muted">No description has been written for this book yet.</p>
           )}
 
           {!book.hasPdf && (
@@ -196,11 +203,19 @@ export default function BookDetailsPage() {
 
           <LibraryPanel book={book} entry={libraryEntry} onChange={setEntry} />
 
-          <ReviewsSection bookId={book.id} canReview onSummaryChange={setSummary} />
+          {book.isPrivate ? (
+            <OwnBookPanel
+              book={book}
+              onChange={(updated) => details.setData((data) => ({ ...data, book: updated }))}
+              onReload={details.reload}
+            />
+          ) : (
+            <ReviewsSection bookId={book.id} canReview onSummaryChange={setSummary} />
+          )}
         </div>
       </article>
 
-      <AlsoLiked bookId={book.id} />
+      {!book.isPrivate && <AlsoLiked bookId={book.id} />}
     </>
   );
 }

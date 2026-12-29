@@ -6,8 +6,9 @@ const reviewModel = require('../models/reviewModel');
 const notificationModel = require('../models/notificationModel');
 const { toPagination } = require('../views/paginationView');
 
+// Private books have no reviews.
 async function assertBookExists(bookId) {
-  const book = await bookModel.findById(bookId);
+  const book = await bookModel.findInCatalogue(bookId);
   if (!book) {
     throw new HttpError(404, 'This book does not exist or has been removed.', { code: 'BOOK_NOT_FOUND' });
   }
@@ -89,7 +90,7 @@ async function deleteReview(req, res) {
   if (!review) {
     throw new HttpError(404, 'This review does not exist or has been deleted.', { code: 'REVIEW_NOT_FOUND' });
   }
-  const book = await bookModel.findById(review.bookId);
+  const book = await bookModel.findInCatalogue(review.bookId);
   await withTransaction(async (client) => {
     await reviewModel.removeById(review.id, client);
     await notificationModel.notifyReviewRemoved({ review, book, reason: req.validated.reason }, client);

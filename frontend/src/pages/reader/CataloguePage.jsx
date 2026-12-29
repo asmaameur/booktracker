@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Plus, SearchX } from 'lucide-react';
+import { MessageSquarePlus, Plus, SearchX } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import BookCard from '../../components/books/BookCard';
 import BookFilters from '../../components/books/BookFilters';
+import RequestBookDialog from '../../components/books/RequestBookDialog';
 import { PageHeader, Pagination } from '../../components/ui/Display';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { booksApi, genresApi, libraryApi } from '../../api';
@@ -20,6 +21,8 @@ export default function CataloguePage() {
   const query = useBookQuery();
   const { search, genre, sort, page } = query;
   const [adding, setAdding] = useState(null);
+  // The title the request starts with, or null while its dialog is closed.
+  const [requesting, setRequesting] = useState(null);
 
   const genres = useApi((signal) => genresApi.list(signal), []);
   const books = useApi(
@@ -54,6 +57,11 @@ export default function CataloguePage() {
         eyebrow="The collection"
         title="Catalogue"
         description="Every book available in BookTracker. Search, filter by genre, and add what tempts you to your library."
+        actions={
+          <Button variant="secondary" icon={MessageSquarePlus} onClick={() => setRequesting('')}>
+            Request a book
+          </Button>
+        }
       />
 
       <BookFilters
@@ -74,12 +82,17 @@ export default function CataloguePage() {
         <EmptyState
           icon={SearchX}
           title={query.isFiltered ? 'No books match your search' : 'The catalogue is empty'}
-          text={query.isFiltered ? 'Try another title, author or genre.' : 'Books added by the librarian will appear here.'}
+          text={query.isFiltered ? 'Try another title, author or genre, or ask for the book you want.' : 'Books added by the librarian will appear here.'}
         >
           {query.isFiltered && (
-            <Button variant="secondary" onClick={query.clear}>
-              Clear filters
-            </Button>
+            <>
+              <Button variant="secondary" onClick={query.clear}>
+                Clear filters
+              </Button>
+              <Button icon={MessageSquarePlus} onClick={() => setRequesting(search)}>
+                Request this book
+              </Button>
+            </>
           )}
         </EmptyState>
       ) : (
@@ -118,6 +131,8 @@ export default function CataloguePage() {
           />
         </div>
       )}
+
+      {requesting !== null && <RequestBookDialog initialTitle={requesting} onClose={() => setRequesting(null)} />}
     </>
   );
 }

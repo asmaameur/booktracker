@@ -6,7 +6,7 @@ async function listWithCounts(db = pool) {
   const { rows } = await db.query(
     `SELECT g.id, g.name, COUNT(b.id)::int AS count
      FROM genres g
-     LEFT JOIN books b ON b.genre_id = g.id
+     LEFT JOIN books b ON b.genre_id = g.id AND b.owner_id IS NULL
      GROUP BY g.id
      ORDER BY g.name`
   );

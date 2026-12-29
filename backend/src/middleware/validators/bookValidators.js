@@ -12,6 +12,8 @@ function book(body) {
     coverImageUrl: optionalText(body.coverImageUrl),
     pdfUrl: optionalText(body.pdfUrl),
     publicationYear: null,
+    // The reader request this book answers, when an admin starts from one.
+    requestId: null,
   };
 
   if (!value.title) errors.title = 'Title is required.';
@@ -45,7 +47,24 @@ function book(body) {
     }
   }
 
+  if (!isBlank(body.requestId)) {
+    const requestId = toInteger(body.requestId);
+    if (requestId >= 1 && requestId <= 2147483647) value.requestId = requestId;
+    else errors.requestId = 'This request does not exist.';
+  }
+
   return { errors, value };
+}
+
+// A reader's own book: no links, because the server must never fetch an
+// address chosen by a reader, and no cover, because covers are public.
+function privateBook(input) {
+  const { title, author, genre, publicationYear } = input;
+  const { errors, value } = book({ title, author, genre, publicationYear });
+  return {
+    errors,
+    value: { title: value.title, author: value.author, genre: value.genre, publicationYear: value.publicationYear },
+  };
 }
 
 function listQuery(query) {
@@ -74,4 +93,4 @@ function listQuery(query) {
   return { errors, value };
 }
 
-module.exports = { book, listQuery };
+module.exports = { book, privateBook, listQuery };

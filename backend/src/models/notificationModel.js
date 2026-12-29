@@ -22,12 +22,27 @@ function toNotification(row) {
 }
 
 // One notification per reader account. Called inside the transaction that
-// creates the book, so either both are saved or neither is.
-async function notifyReadersOfNewBook(book, db = pool) {
+// creates the book, so either both are saved or neither is. Readers who asked
+// for the book (`requestIds`) are told so instead.
+async function notifyReadersOfNewBook(book, { requestIds = [], exceptUserId = null } = {}, db = pool) {
   const { rowCount } = await db.query(
     `INSERT INTO notifications (user_id, book_id, type, message)
-     SELECT id, $1, 'new_book', $2 FROM users WHERE role = 'user'`,
-    [book.id, `New in the catalogue: "${book.title}" by ${book.author}.`]
+     SELECT u.id, $1, CASE WHEN asked.yes THEN 'request_added' ELSE 'new_book' END,
+            CASE WHEN asked.yes THEN $3 ELSE $2 END
+     FROM users u
+     CROSS JOIN LATERAL (
+       SELECT EXISTS (
+         SELECT 1 FROM book_request_supporters s WHERE s.user_id = u.id AND s.request_id = ANY($4::int[])
+       ) AS yes
+     ) asked
+     WHERE u.role = 'user' AND u.id IS DISTINCT FROM $5::int`,
+    [
+      book.id,
+      `New in the catalogue: "${book.title}" by ${book.author}.`,
+      `The book you asked for is here: "${book.title}" by ${book.author}.`,
+      requestIds,
+      exceptUserId,
+    ]
   );
   return rowCount;
 }
@@ -56,6 +71,59 @@ async function notifyReviewRemoved({ review, book, reason }, db = pool) {
   await db.query(
     `INSERT INTO notifications (user_id, book_id, type, message) VALUES ($1, $2, 'review_removed', $3)`,
     [review.userId, book.id, message]
+  );
+}
+
+// One notification per admin when a reader asks for a book nobody asked for yet.
+async function notifyAdminsOfRequest({ title, author, readerName }, db = pool) {
+  await db.query(
+    `INSERT INTO notifications (user_id, type, message) SELECT id, 'new_request', $1 FROM users WHERE role = 'admin'`,
+    [`${readerName} would like to read "${title}" by ${author}.`]
+  );
+}
+
+// Tells everyone who asked for a book that it was declined, and why.
+async function notifyRequestDeclined(requestId, db = pool) {
+  const { rowCount } = await db.query(
+    `INSERT INTO notifications (user_id, type, message)
+     SELECT s.user_id, 'request_declined',
+            'Your request for "' || q.title || '" was declined.' || COALESCE(' Reason: ' || q.reason, '')
+     FROM book_requests q JOIN book_request_supporters s ON s.request_id = q.id
+     WHERE q.id = $1`,
+    [requestId]
+  );
+  return rowCount;
+}
+
+// One notification per admin when a reader suggests a private book.
+async function notifyAdminsOfSuggestion({ book, readerName }, db = pool) {
+  await db.query(
+    `INSERT INTO notifications (user_id, book_id, type, message)
+     SELECT id, $1, 'new_suggestion', $2 FROM users WHERE role = 'admin'`,
+    [book.id, `${readerName} suggests "${book.title}" by ${book.author} for the catalogue.`]
+  );
+}
+
+// Removes those again once the suggestion is taken back or answered: admins
+// may no longer see the book.
+async function clearSuggestion(bookId, db = pool) {
+  await db.query(`DELETE FROM notifications WHERE book_id = $1 AND type = 'new_suggestion'`, [bookId]);
+}
+
+async function notifySuggestionAccepted(book, db = pool) {
+  await db.query(
+    `INSERT INTO notifications (user_id, book_id, type, message) VALUES ($1, $2, 'suggestion_accepted', $3)`,
+    [book.owner_id, book.id, `Thank you! "${book.title}" is now in the catalogue for everyone.`]
+  );
+}
+
+async function notifySuggestionDeclined({ book, reason, deleted }, db = pool) {
+  let message = `Your suggestion "${book.title}" was declined`;
+  message += deleted ? ' and the book was removed.' : '. It stays in your library, just for you.';
+  if (reason) message += ` Reason: ${reason}`;
+  await db.query(
+    `INSERT INTO notifications (user_id, book_id, type, message) VALUES ($1, $2, 'suggestion_declined', $3)`,
+    [book.owner_id, deleted ? null : book.id, message]
   );
 }
 
@@ -98,4 +166,18 @@ async function markAllRead(userId, db = pool) {
   return rowCount;
 }
 
-module.exports = { notifyReadersOfNewBook, notifyAdminsOfReview, notifyReviewRemoved, listForUser, countUnread, markRead, markAllRead };
+module.exports = {
+  notifyReadersOfNewBook,
+  notifyAdminsOfReview,
+  notifyReviewRemoved,
+  notifyAdminsOfRequest,
+  notifyRequestDeclined,
+  notifyAdminsOfSuggestion,
+  clearSuggestion,
+  notifySuggestionAccepted,
+  notifySuggestionDeclined,
+  listForUser,
+  countUnread,
+  markRead,
+  markAllRead,
+};
