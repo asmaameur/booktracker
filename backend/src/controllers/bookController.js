@@ -4,6 +4,7 @@ const HttpError = require('../utils/HttpError');
 const { parseId } = require('../middleware/validate');
 const bookModel = require('../models/bookModel');
 const userBookModel = require('../models/userBookModel');
+const bookRequestModel = require('../models/bookRequestModel');
 const genreModel = require('../models/genreModel');
 const notificationModel = require('../models/notificationModel');
 const { localPathFor, removeUnusedUploads } = require('../utils/uploads');
@@ -69,13 +70,14 @@ async function similarBooks(req, res) {
 }
 
 // POST /api/books (admin)
-// Every reader gets a notification; the book and the notifications are saved
-// in one transaction so a failure leaves neither behind.
+// Every reader gets a notification, and requests for this book are closed. It
+// is all saved in one transaction, so a failure leaves nothing behind.
 async function createBook(req, res) {
   const input = await withGenreId(req.validated);
   const { book, notified } = await withTransaction(async (client) => {
     const created = await bookModel.create(input, client);
-    const count = await notificationModel.notifyReadersOfNewBook(created, client);
+    const requestIds = await bookRequestModel.fulfil(created, input.requestId, client);
+    const count = await notificationModel.notifyReadersOfNewBook(created, requestIds, client);
     return { book: created, notified: count };
   });
   res.status(201).json({ book, notifiedReaders: notified, message: `"${book.title}" has been added to the catalogue.` });

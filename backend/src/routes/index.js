@@ -20,6 +20,7 @@ router.use('/library', require('./libraryRoutes'));
 router.use('/admin', require('./adminRoutes'));
 router.use('/reviews', require('./reviewRoutes'));
 router.use('/notifications', require('./notificationRoutes'));
+router.use('/requests', require('./requestRoutes'));
 router.use('/uploads', require('./uploadRoutes'));
 router.use('/stats', require('./statsRoutes'));
 router.use('/', require('./genreRoutes'));

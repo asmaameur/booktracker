@@ -36,8 +36,8 @@ Tokens last 1 day by default (`expiresAt` in the login response). Logging out is
 | 401 | `INVALID_CREDENTIALS` | Only from `/auth/login`: wrong email or password. Stay on the login page |
 | 403 | `EMAIL_NOT_VERIFIED` | Offer to resend the verification email |
 | 403 | `FORBIDDEN`, `CANNOT_DELETE_ADMIN` | The role is not allowed to do this |
-| 404 | `NOT_FOUND`, `BOOK_NOT_FOUND`, `COVER_NOT_FOUND`, `NOT_IN_LIBRARY`, `PDF_MISSING`, `USER_NOT_FOUND`, `REVIEW_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | The item does not exist |
-| 409 | `EMAIL_TAKEN`, `ALREADY_IN_LIBRARY`, `BOOK_IN_LIBRARIES`, `DUPLICATE`, `CONFLICT` | Conflicts with existing data |
+| 404 | `NOT_FOUND`, `BOOK_NOT_FOUND`, `COVER_NOT_FOUND`, `NOT_IN_LIBRARY`, `PDF_MISSING`, `USER_NOT_FOUND`, `REVIEW_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`, `REQUEST_NOT_FOUND` | The item does not exist |
+| 409 | `EMAIL_TAKEN`, `ALREADY_IN_LIBRARY`, `BOOK_IN_LIBRARIES`, `BOOK_EXISTS`, `REQUEST_CLOSED`, `DUPLICATE`, `CONFLICT` | Conflicts with existing data |
 | 413 | `FILE_TOO_LARGE`, `PAYLOAD_TOO_LARGE` | The uploaded file or the request body is over the limit |
 | 429 | `RATE_LIMITED` | Too many attempts on `/auth`; wait and retry |
 | 416 | `INVALID_RANGE` | The requested part of the PDF does not exist |
@@ -607,8 +607,11 @@ Notifications are stored in the database, so they are waiting after being offlin
 | `new_book` | Every reader | An admin adds a book (`POST /books` returns `notifiedReaders`) |
 | `new_review` | Every admin | A reader posts a rating (`POST /books/:id/reviews`). Editing a review does not notify again |
 | `review_removed` | The review's author | An admin deletes their review (`DELETE /reviews/:id`), with the reason if given |
+| `new_request` | Every admin | A reader asks for a book nobody asked for yet |
+| `request_added` | The readers who asked for the book | An admin adds it. They get this instead of `new_book` |
+| `request_declined` | The readers who asked for the book | An admin declines the request, with the reason if given |
 
-The notification is saved in the same transaction as the book or the review.
+The notification is saved in the same transaction as the book, the review or the request. `book` is null for `new_request` and `request_declined`.
 
 ### `GET /notifications?limit=&unread=`
 
@@ -636,6 +639,38 @@ The notification is saved in the same transaction as the book or the review.
 ### `PATCH /notifications/read-all`
 
 **200** `{ "updated": 3, "unreadCount": 0 }`
+
+## Book requests
+
+Readers ask for books that are not in the catalogue. Readers who want the same book (same title and author, whatever the capitals) share one request.
+
+```json
+{ "id": 3, "title": "The Lost World", "author": "Arthur Conan Doyle", "status": "waiting",
+  "reason": null, "bookId": null, "supporterCount": 2, "createdAt": "…", "closedAt": null }
+```
+
+`status` is `waiting`, `added` (`bookId` is the new book, or null if it was deleted since) or `declined` (`reason` is optional).
+
+### Reader
+
+| Route | What it does |
+| ----- | ------------ |
+| `GET /requests` | `{ mine, others }`: the reader's requests with their own `note`, newest first, and up to 50 waiting requests of other readers, most wanted first. Readers never see who asked |
+| `POST /requests` | Body `{ title, author, note? }` (note up to 500 characters). **201** `{ request, joined: false, message }`, or **200** with `joined: true` when it was already requested. 409 `BOOK_EXISTS` with `bookId` when the catalogue has the book |
+| `PUT /requests/:id/support` | "I want this too" |
+| `DELETE /requests/:id/support` | Withdraws the reader's request or support. The request disappears with its last supporter |
+
+### Admin
+
+| Route | What it does |
+| ----- | ------------ |
+| `GET /admin/requests?status=waiting` | `{ requests, counts }`: waiting ones are sorted by most wanted. Each request has `notes`: `[{ name, note }]` |
+| `GET /admin/requests/:id` | `{ request }` |
+| `POST /admin/requests/:id/decline` | Body `{ reason? }` (up to 500 characters). **200** `{ request, notifiedReaders, message }` |
+
+To accept a request, add the book with `POST /books` and `"requestId": 3`. Without `requestId`, waiting requests with the same title and author are still answered.
+
+A request that was already answered gives 409 `REQUEST_CLOSED`.
 
 ## Favourite genres and recommendations — *Reader*
 

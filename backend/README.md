@@ -108,6 +108,9 @@ erDiagram
     books ||--o{ user_books : "is in"
     users ||--o{ bookmarks : "marks pages with"
     books ||--o{ bookmarks : "has"
+    users ||--o{ book_request_supporters : "asks for"
+    book_requests ||--o{ book_request_supporters : "is wanted by"
+    books |o--o{ book_requests : "answers"
     users ||--o{ email_verification_tokens : "confirms email with"
 
     users {
@@ -153,6 +156,22 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    book_requests {
+        int id PK
+        varchar title
+        varchar author
+        varchar status "waiting | added | declined"
+        text reason
+        int book_id FK
+        timestamptz created_at
+        timestamptz closed_at
+    }
+    book_request_supporters {
+        int request_id PK, FK
+        int user_id PK, FK
+        text note
+        timestamptz created_at
+    }
     email_verification_tokens {
         int id PK
         int user_id FK
@@ -167,6 +186,7 @@ Design choices:
 
 - **`user_books` has a unique `(user_id, book_id)` pair**, so a book can only be in a library once, and each reader's progress is a separate row.
 - **Deleting a user** removes their library and tokens (`ON DELETE CASCADE`). **Deleting a book** is blocked by the database while readers have it (`ON DELETE RESTRICT`); the API asks the admin to confirm, then removes the library entries and the book in one transaction.
+- **Readers who want the same book share one request**: a unique index allows one waiting request per title and author, so two readers asking at the same moment still end up together.
 - **CHECK constraints** guard the data even if the application has a bug: valid roles and statuses, lowercase emails, pages never beyond the total, sensible publication years.
 - **`updated_at` is set by triggers**, so it is always correct whatever code updates a row.
 - **Verification tokens are stored hashed.** Someone reading the database cannot use them. The `email` column records which address a token confirms, which also handles email changes.

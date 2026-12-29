@@ -12,6 +12,8 @@ function book(body) {
     coverImageUrl: optionalText(body.coverImageUrl),
     pdfUrl: optionalText(body.pdfUrl),
     publicationYear: null,
+    // The reader request this book answers, when an admin starts from one.
+    requestId: null,
   };
 
   if (!value.title) errors.title = 'Title is required.';
@@ -43,6 +45,12 @@ function book(body) {
     } else {
       value.publicationYear = year;
     }
+  }
+
+  if (!isBlank(body.requestId)) {
+    const requestId = toInteger(body.requestId);
+    if (requestId >= 1 && requestId <= 2147483647) value.requestId = requestId;
+    else errors.requestId = 'This request does not exist.';
   }
 
   return { errors, value };

@@ -131,6 +131,14 @@ async function existsWithTitleAndAuthor(title, author, db = pool) {
   return rows.length > 0;
 }
 
+async function findByTitleAndAuthor(title, author, db = pool) {
+  const { rows } = await db.query(
+    `${BOOK_SELECT} WHERE LOWER(b.title) = LOWER($1) AND LOWER(b.author) = LOWER($2) ORDER BY b.id LIMIT 1`,
+    [title, author]
+  );
+  return toBook(rows[0]);
+}
+
 async function findLinkedCovers(db = pool) {
   const { rows } = await db.query('SELECT DISTINCT cover_image_url AS link FROM books WHERE cover_image_url IS NOT NULL');
   return rows.map((row) => row.link).filter(coverPathFor);
@@ -195,6 +203,7 @@ module.exports = {
   update,
   remove,
   existsWithTitleAndAuthor,
+  findByTitleAndAuthor,
   findLinkedCovers,
   findCoverByKey,
   countAll,

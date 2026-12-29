@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, X } from 'lucide-react';
+import { Bell, CheckCheck, MessageSquarePlus, X } from 'lucide-react';
 import BookCover from '../books/BookCover';
 import { Spinner } from '../ui/States';
 import { notificationsApi } from '../../api';
@@ -15,8 +15,9 @@ const POLL_MS = 20000;
 const PEEK_MS = 10000;
 const PEEK_COUNT = 3;
 
-// Readers are notified of new books; admins of new ratings. Clicking a
-// notification opens the book in the reader's or the admin's section.
+// Readers are notified of new books and answers to their requests; admins of
+// new ratings and requests. Clicking a notification opens the book in the
+// reader's or the admin's section, or the requests when it is not about a book.
 export default function NotificationBell({ variant = 'user' }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -147,7 +148,8 @@ export default function NotificationBell({ variant = 'user' }) {
         })
         .catch(() => {});
     }
-    if (notification.book) navigate(`${bookBase}/${notification.book.id}`);
+    if (notification.book) navigate(`${base}/books/${notification.book.id}`);
+    else navigate(`${base}/requests`);
   };
 
   const markAll = async () => {
@@ -161,11 +163,11 @@ export default function NotificationBell({ variant = 'user' }) {
     }
   };
 
-  const bookBase = variant === 'admin' ? '/admin/books' : '/app/books';
+  const base = variant === 'admin' ? '/admin' : '/app';
   const emptyText =
     variant === 'admin'
-      ? "You're all caught up. New ratings from readers will appear here."
-      : "You're all caught up. New books will appear here.";
+      ? "You're all caught up. New ratings and requests from readers will appear here."
+      : "You're all caught up. New books and answers to your requests will appear here.";
 
   const badge = unread > 99 ? '99+' : String(unread);
 
@@ -233,10 +235,10 @@ export default function NotificationBell({ variant = 'user' }) {
                   }}
                 >
                   <span className="notif__cover">
-                    {notification.book && <BookCover book={notification.book} />}
+                    {notification.book ? <BookCover book={notification.book} /> : <MessageSquarePlus aria-hidden="true" />}
                   </span>
                   <span className="notif__text">
-                    <span className="notif__book">{notification.book?.title ?? 'A book'}</span>
+                    <span className="notif__book">{notification.book?.title ?? 'Book request'}</span>
                     <span className="notif__message">{notification.message}</span>
                     <span className="notif__time">{formatRelative(notification.createdAt)}</span>
                   </span>
@@ -298,10 +300,10 @@ export default function NotificationBell({ variant = 'user' }) {
                     onClick={() => openNotification(notification)}
                   >
                     <span className="notif__cover">
-                      {notification.book && <BookCover book={notification.book} />}
+                      {notification.book ? <BookCover book={notification.book} /> : <MessageSquarePlus aria-hidden="true" />}
                     </span>
                     <span className="notif__text">
-                      <span className="notif__book">{notification.book?.title ?? 'A book'}</span>
+                      <span className="notif__book">{notification.book?.title ?? 'Book request'}</span>
                       <span className="notif__message">{notification.message}</span>
                       <span className="notif__time">{formatRelative(notification.createdAt)}</span>
                     </span>

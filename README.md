@@ -14,6 +14,7 @@ BookTracker is a digital library web application. Readers browse a book catalogu
 - Set a yearly reading goal, follow reading statistics and keep a daily reading streak
 - Filter the catalogue by genre, rate books from 1 to 5 stars and write reviews
 - Get notified in the app when a new book is added
+- Request a missing book, support other readers' requests, and hear when there is an answer
 - Choose favourite genres and get personalised recommendations on the dashboard
 - Manage their profile (name, email, password)
 - Reset a forgotten password with a link sent by email
@@ -21,6 +22,7 @@ BookTracker is a digital library web application. Readers browse a book catalogu
 **Administrators**
 - Dashboard with catalogue and user statistics
 - Add, edit, view, and delete books, uploading covers and PDFs or linking to them
+- Answer book requests, the most wanted first
 - Remove inappropriate reviews (the author is told why)
 - Manage their profile
 

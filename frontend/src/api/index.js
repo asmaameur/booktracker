@@ -55,6 +55,17 @@ export const adminApi = {
   stats: (signal) => request('/admin/stats', { signal }),
   users: (query, signal) => request('/admin/users', { query, signal }),
   deleteUser: (id) => request(`/admin/users/${id}`, { method: 'DELETE' }),
+  requests: (status, signal) => request('/admin/requests', { query: { status }, signal }),
+  request: (id, signal) => request(`/admin/requests/${id}`, { signal }),
+  declineRequest: (id, reason) => request(`/admin/requests/${id}/decline`, { method: 'POST', body: { reason } }),
+};
+
+// Books that readers would like in the catalogue.
+export const requestsApi = {
+  list: (signal) => request('/requests', { signal }),
+  create: (data) => request('/requests', { method: 'POST', body: data }),
+  support: (id) => request(`/requests/${id}/support`, { method: 'PUT' }),
+  withdraw: (id) => request(`/requests/${id}/support`, { method: 'DELETE' }),
 };
 
 export const genresApi = {

@@ -43,6 +43,7 @@ React 18 · Vite 7 · React Router 6 · React-PDF 10 (PDF.js) · Lucide icons ·
 |        | `/app/catalogue`            | Search, filter by genre, sort, add to library    |
 |        | `/app/books/:id`            | Book details, reading status, progress              |
 |        | `/app/library`              | My Library: status tabs, search and sorting         |
+|        | `/app/requests`             | Book requests: ask, support, follow the answers     |
 |        | `/app/read/:id`             | PDF reader                                          |
 |        | `/app/profile`              | Profile                                             |
 | Admin  | `/admin`                    | Dashboard with catalogue and reader statistics      |
@@ -51,6 +52,7 @@ React 18 · Vite 7 · React Router 6 · React-PDF 10 (PDF.js) · Lucide icons ·
 |        | `/admin/books/:id`          | Book details for admins                             |
 |        | `/admin/books/:id/edit`     | Edit a book                                         |
 |        | `/admin/books/:id/read`     | PDF preview (progress is not saved)                 |
+|        | `/admin/requests`           | Book requests: add the book or decline              |
 |        | `/admin/users`              | Readers: list, search and delete reader accounts    |
 |        | `/admin/profile`            | Profile                                             |
 

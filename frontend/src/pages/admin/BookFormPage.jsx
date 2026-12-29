@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Save } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import BookCover from '../../components/books/BookCover';
@@ -7,7 +7,7 @@ import UploadButton from '../../components/books/UploadButton';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/FormFields';
 import { BackLink, PageHeader } from '../../components/ui/Display';
 import { Alert, ErrorState, LoadingState } from '../../components/ui/States';
-import { booksApi, genresApi } from '../../api';
+import { adminApi, booksApi, genresApi } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/misc';
@@ -84,6 +84,16 @@ export default function BookFormPage() {
   const existing = useApi((signal) => (isEdit ? booksApi.get(id, signal) : Promise.resolve(null)), [id]);
   const genres = useApi((signal) => genresApi.list(signal), []);
 
+  // "Add this book" on the requests page opens this form with ?request=<id>.
+  const [params] = useSearchParams();
+  const requestId = isEdit ? null : params.get('request');
+  const requested = useApi(
+    (signal) => (requestId ? adminApi.request(requestId, signal) : Promise.resolve(null)),
+    [requestId]
+  );
+  const bookRequest = requestId ? requested.data?.request : null;
+  const answersRequest = bookRequest?.status === 'waiting';
+
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
@@ -92,6 +102,11 @@ export default function BookFormPage() {
   useEffect(() => {
     if (existing.data?.book) setValues(toForm(existing.data.book));
   }, [existing.data]);
+
+  useEffect(() => {
+    const request = requested.data?.request;
+    if (request?.status === 'waiting') setValues((v) => ({ ...v, title: request.title, author: request.author }));
+  }, [requested.data]);
 
   const update = (field) => (event) => {
     setValues((v) => ({ ...v, [field]: event.target.value }));
@@ -112,7 +127,7 @@ export default function BookFormPage() {
       const payload = toPayload(values);
       const { book, message, notifiedReaders } = isEdit
         ? await booksApi.update(id, payload)
-        : await booksApi.create(payload);
+        : await booksApi.create(answersRequest ? { ...payload, requestId: bookRequest.id } : payload);
       const notified = notifiedReaders ? ` ${plural(notifiedReaders, 'reader')} notified.` : '';
       toast.success(message + notified, isEdit ? 'Changes saved' : 'Book added');
       navigate(`/admin/books/${book.id}`);
@@ -123,6 +138,7 @@ export default function BookFormPage() {
     }
   };
 
+  if (requestId && requested.loading) return <LoadingState label="Loading the request…" />;
   if (isEdit && existing.loading && !existing.data) return <LoadingState label="Loading the book…" />;
   if (isEdit && existing.error) {
     return (
@@ -138,11 +154,11 @@ export default function BookFormPage() {
     author: values.author.trim() || 'Unknown author',
     coverImageUrl: isHttpUrl(values.coverImageUrl.trim()) ? values.coverImageUrl.trim() : null,
   };
-  const backTo = isEdit ? `/admin/books/${id}` : '/admin/books';
+  const backTo = isEdit ? `/admin/books/${id}` : requestId ? '/admin/requests' : '/admin/books';
 
   return (
     <>
-      <BackLink to={backTo}>{isEdit ? 'Back to the book' : 'Back to the catalogue'}</BackLink>
+      <BackLink to={backTo}>{isEdit ? 'Back to the book' : requestId ? 'Back to the requests' : 'Back to the catalogue'}</BackLink>
       <PageHeader
         eyebrow={isEdit ? 'Edit book' : 'New book'}
         title={isEdit ? existing.data.book.title : 'Add a book to the catalogue'}
@@ -151,6 +167,18 @@ export default function BookFormPage() {
 
       <div className="book-form">
         <form className="form panel panel__body" onSubmit={onSubmit} noValidate>
+          {answersRequest && (
+            <Alert>
+              {plural(bookRequest.supporterCount, 'reader')} asked for this book and will be told when you add it. You can
+              correct the title and author.
+            </Alert>
+          )}
+          {requestId && !answersRequest && (
+            <Alert type="warning">
+              {requested.error ? requested.error.message : 'This request has already been answered.'} You can still add a
+              book.
+            </Alert>
+          )}
           {formError && !Object.keys(errors).some((k) => errors[k]) && <Alert type="error">{formError.message}</Alert>}
 
           <div className="form-row">

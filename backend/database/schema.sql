@@ -200,6 +200,8 @@ CREATE TRIGGER reviews_set_updated_at
 --   new_book   -> every reader, when an admin adds a book
 --   new_review -> every admin, when a reader rates a book
 --   review_removed -> the review's author, when an admin deletes their review
+--   new_request -> every admin, when a reader asks for a book
+--   request_added, request_declined -> the readers who asked for the book
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -209,13 +211,13 @@ CREATE TABLE IF NOT EXISTS notifications (
   message    TEXT        NOT NULL,
   is_read    BOOLEAN     NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed'))
+  CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed', 'new_request', 'request_added', 'request_declined'))
 );
 
 -- Older databases have a shorter list of types: replace the check so every
 -- type above is allowed.
 ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
-ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed'));
+ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed', 'new_request', 'request_added', 'request_declined'));
 
 CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS notifications_user_unread_idx  ON notifications (user_id) WHERE NOT is_read;
@@ -369,3 +371,39 @@ CREATE INDEX IF NOT EXISTS bookmarks_book_id_idx ON bookmarks (book_id);
 DROP TRIGGER IF EXISTS bookmarks_set_updated_at ON bookmarks;
 CREATE TRIGGER bookmarks_set_updated_at
   BEFORE UPDATE ON bookmarks FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ===========================================================================
+-- book_requests: books that readers would like in the catalogue. Readers who
+-- want the same book share one request (book_request_supporters).
+--   waiting  -> an admin has not answered yet
+--   added    -> the book joined the catalogue (book_id, empty if deleted since)
+--   declined -> with an optional reason
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS book_requests (
+  id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title      VARCHAR(255) NOT NULL,
+  author     VARCHAR(255) NOT NULL,
+  status     VARCHAR(20)  NOT NULL DEFAULT 'waiting',
+  reason     TEXT,
+  book_id    INTEGER      REFERENCES books (id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+  closed_at  TIMESTAMPTZ,
+  CONSTRAINT book_requests_status_check CHECK (status IN ('waiting', 'added', 'declined')),
+  CONSTRAINT book_requests_reason_length CHECK (reason IS NULL OR char_length(reason) <= 500)
+);
+
+-- Only one open request per book.
+CREATE UNIQUE INDEX IF NOT EXISTS book_requests_waiting_unique
+  ON book_requests (LOWER(title), LOWER(author)) WHERE status = 'waiting';
+CREATE INDEX IF NOT EXISTS book_requests_book_id_idx ON book_requests (book_id);
+
+CREATE TABLE IF NOT EXISTS book_request_supporters (
+  request_id INTEGER     NOT NULL REFERENCES book_requests (id) ON DELETE CASCADE,
+  user_id    INTEGER     NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  note       TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (request_id, user_id),
+  CONSTRAINT book_request_supporters_note_length CHECK (note IS NULL OR char_length(note) <= 500)
+);
+
+CREATE INDEX IF NOT EXISTS book_request_supporters_user_id_idx ON book_request_supporters (user_id);
