@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { Readable } = require('stream');
+const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { withTransaction } = require('../config/db');
 const HttpError = require('../utils/HttpError');
@@ -12,7 +12,10 @@ const { localPathFor, removeUnusedUploads } = require('../utils/uploads');
 const recommendationModel = require('../models/recommendationModel');
 const { toPagination } = require('../views/paginationView');
 
-const PDF_TIMEOUT_MS = 60 * 1000;
+// How long the source of a linked PDF may stay silent. It limits the wait for
+// an answer and for each next piece, not the whole download: a large scan on a
+// slow connection can take minutes.
+const PDF_STALL_MS = 30 * 1000;
 const PDF_MAX_BYTES = 100 * 1024 * 1024;
 
 async function findBookOr404(rawId) {
@@ -118,6 +121,26 @@ async function deleteBook(req, res) {
   res.json({ message: `"${book.title}" has been deleted.`, removedFromLibraries });
 }
 
+// Asks an external site for a PDF, trying a second time if it does not answer
+// or has a passing problem (5xx). `keepAlive` restarts the stall timer.
+async function fetchPdf(url) {
+  for (let attempt = 1; ; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PDF_STALL_MS);
+    try {
+      const response = await fetch(url, { redirect: 'follow', signal: controller.signal });
+      if (response.status < 500 || attempt === 2) {
+        return { response, keepAlive: () => timer.refresh(), stop: () => clearTimeout(timer) };
+      }
+      if (response.body) await response.body.cancel().catch(() => {});
+      clearTimeout(timer);
+    } catch (err) {
+      clearTimeout(timer);
+      if (attempt === 2) throw err;
+    }
+  }
+}
+
 function pdfError(status, message, code) {
   return new HttpError(status, message, { code });
 }
@@ -156,13 +179,14 @@ async function streamPdf(req, res) {
     return;
   }
 
-  let upstream;
+  let source;
   try {
-    upstream = await fetch(book.pdfUrl, { redirect: 'follow', signal: AbortSignal.timeout(PDF_TIMEOUT_MS) });
+    source = await fetchPdf(book.pdfUrl);
   } catch {
     throw pdfError(502, 'The PDF could not be reached. Please try again later.', 'PDF_UNAVAILABLE');
   }
 
+  const upstream = source.response;
   const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
   const contentLength = Number(upstream.headers.get('content-length')) || null;
   let problem = null;
@@ -174,6 +198,7 @@ async function streamPdf(req, res) {
     problem = pdfError(502, 'This PDF is too large to open in the reader.', 'PDF_TOO_LARGE');
   }
   if (problem) {
+    source.stop();
     if (upstream.body) await upstream.body.cancel().catch(() => {});
     throw problem;
   }
@@ -191,11 +216,19 @@ async function streamPdf(req, res) {
   }
 
   try {
-    await pipeline(Readable.fromWeb(upstream.body), res);
+    const watch = new Transform({
+      transform(chunk, encoding, done) {
+        source.keepAlive();
+        done(null, chunk);
+      },
+    });
+    await pipeline(Readable.fromWeb(upstream.body), watch, res);
   } catch {
     // The reader closed the page or the source dropped mid-download; the
     // response has already started, so there is nothing left to send.
     res.destroy();
+  } finally {
+    source.stop();
   }
 }
 

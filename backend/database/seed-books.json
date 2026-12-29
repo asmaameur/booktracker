@@ -268,5 +268,770 @@
     "coverImageUrl": "https://covers.openlibrary.org/b/id/12307847-L.jpg",
     "pdfUrl": "https://www.planetebook.com/free-ebooks/heart-of-darkness.pdf",
     "publicationYear": 1899
+  },
+  {
+    "title": "Gulliver's Travels",
+    "author": "Jonathan Swift",
+    "description": "Lemuel Gulliver is shipwrecked among people six inches tall, then stranded among giants, scholars and talking horses. Swift's adventure is also a sharp satire of politics, science and human pride.",
+    "genre": "Fantasy",
+    "coverImageUrl": null,
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/gullivers-travels.pdf",
+    "publicationYear": 1726
+  },
+  {
+    "title": "Andersen's Fairy Tales",
+    "author": "Hans Christian Andersen",
+    "description": "The Emperor's new clothes, the Snow Queen, the Little Match Girl: Andersen's tales mix wonder with a sadness that made them last far beyond the nursery.",
+    "genre": "Fantasy",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/320591-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/andersens-fairy-tales.pdf",
+    "publicationYear": 1835
+  },
+  {
+    "title": "Aesop's Fables",
+    "author": "Aesop",
+    "description": "Short tales of foxes, lions, crows and tortoises, each with a lesson about how people behave. They have been retold for more than two thousand years.",
+    "genre": "Fantasy",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/119682-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/aesops-fables.pdf",
+    "publicationYear": null
+  },
+  {
+    "title": "The Odyssey",
+    "author": "Homer",
+    "description": "After the fall of Troy, Odysseus spends ten years trying to get home, past the Cyclops, the Sirens and angry gods, while his wife Penelope holds off a house full of suitors.",
+    "genre": "Fantasy",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/12474938-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/the-odyssey.pdf",
+    "publicationYear": null
+  },
+  {
+    "title": "Peter and Wendy",
+    "author": "J. M. Barrie",
+    "description": "Peter Pan, the boy who would not grow up, teaches Wendy and her brothers to fly to the Neverland, home of the Lost Boys, Tinker Bell and Captain Hook.",
+    "genre": "Fantasy",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/7140081-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924009450788/cu31924009450788.pdf",
+    "publicationYear": 1911
+  },
+  {
+    "title": "The Wonderful Wizard of Oz",
+    "author": "L. Frank Baum",
+    "description": "A cyclone carries Dorothy and her dog Toto to the land of Oz. To get home she follows the yellow brick road with a Scarecrow, a Tin Woodman and a Cowardly Lion.",
+    "genre": "Fantasy",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/552443-L.jpg",
+    "pdfUrl": "https://archive.org/download/wonderfulwizardo00baumiala/wonderfulwizardo00baumiala.pdf",
+    "publicationYear": 1900
+  },
+  {
+    "title": "Through the Looking-Glass",
+    "author": "Lewis Carroll",
+    "description": "Alice climbs through a mirror into a world laid out like a chessboard, where she meets Tweedledum and Tweedledee, Humpty Dumpty and the Red Queen.",
+    "genre": "Fantasy",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/10527372-L.jpg",
+    "pdfUrl": "https://archive.org/download/throughlookinggl00carr7/throughlookinggl00carr7.pdf",
+    "publicationYear": 1871
+  },
+  {
+    "title": "The Wind in the Willows",
+    "author": "Kenneth Grahame",
+    "description": "Mole leaves his burrow and discovers the river, friendship with Rat and Badger, and the trouble caused by Mr Toad and his passion for motor cars.",
+    "genre": "Fantasy",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/13335427-L.jpg",
+    "pdfUrl": "https://archive.org/download/windinwillows00grah2/windinwillows00grah2.pdf",
+    "publicationYear": 1908
+  },
+  {
+    "title": "The Adventures of Tom Sawyer",
+    "author": "Mark Twain",
+    "description": "Tom Sawyer would rather do anything than go to school. In a small town on the Mississippi, his games turn serious when he and Huck Finn witness a murder.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/12043351-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/the-adventures-of-tom-sawyer.pdf",
+    "publicationYear": 1876
+  },
+  {
+    "title": "Adventures of Huckleberry Finn",
+    "author": "Mark Twain",
+    "description": "Huck runs away from his violent father and drifts down the Mississippi on a raft with Jim, who is escaping slavery. Their friendship forces Huck to question what he was taught.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8157718-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/the-adventures-of-huckleberry-finn.pdf",
+    "publicationYear": 1884
+  },
+  {
+    "title": "A Tale of Two Cities",
+    "author": "Charles Dickens",
+    "description": "London and Paris in the years of the French Revolution. A freed prisoner, his daughter and the two men who love her are drawn towards the guillotine.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8324921-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/a-tale-of-two-cities.pdf",
+    "publicationYear": 1859
+  },
+  {
+    "title": "A Christmas Carol",
+    "author": "Charles Dickens",
+    "description": "On Christmas Eve the miser Ebenezer Scrooge is visited by the ghost of his old partner, then by three spirits who show him his past, his present and what is to come.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/6604857-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/a-christmas-carol.pdf",
+    "publicationYear": 1843
+  },
+  {
+    "title": "Anna Karenina",
+    "author": "Leo Tolstoy",
+    "description": "Anna leaves a cold marriage for Count Vronsky and pays for it in a society that forgives him and not her. Beside her story runs that of Levin, looking for a life that makes sense.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/12327215-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/anna-karenina.pdf",
+    "publicationYear": 1878
+  },
+  {
+    "title": "The Brothers Karamazov",
+    "author": "Fyodor Dostoevsky",
+    "description": "Three very different brothers, a hateful father and a murder. Dostoevsky's last novel is a courtroom drama and a long argument about faith, guilt and freedom.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/11263774-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/the-brothers-karamazov.pdf",
+    "publicationYear": 1880
+  },
+  {
+    "title": "Les Misérables",
+    "author": "Victor Hugo",
+    "description": "Jean Valjean, jailed for stealing bread, tries to become a good man while Inspector Javert hunts him across decades, up to the barricades of Paris in 1832.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15588124-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/les-miserables.pdf",
+    "publicationYear": 1862
+  },
+  {
+    "title": "Anne of Green Gables",
+    "author": "L. M. Montgomery",
+    "description": "An elderly brother and sister ask for an orphan boy to help on their farm and get Anne Shirley instead: red-haired, talkative and full of imagination.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/14641084-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/anne-of-green-gables.pdf",
+    "publicationYear": 1908
+  },
+  {
+    "title": "Robinson Crusoe",
+    "author": "Daniel Defoe",
+    "description": "The only survivor of a shipwreck, Crusoe builds a life alone on an island for years, until he finds a footprint in the sand.",
+    "genre": "Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/368541-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/robinson-crusoe.pdf",
+    "publicationYear": 1719
+  },
+  {
+    "title": "Emma",
+    "author": "Jane Austen",
+    "description": "Emma Woodhouse, handsome, clever and rich, is sure she knows whom everyone should marry. She is wrong about nearly all of it, including herself.",
+    "genre": "Romance",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/9278312-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/emma.pdf",
+    "publicationYear": 1815
+  },
+  {
+    "title": "Northanger Abbey",
+    "author": "Jane Austen",
+    "description": "Catherine Morland has read too many Gothic novels. Invited to an old abbey, she starts to see dark secrets everywhere in Austen's lightest and funniest novel.",
+    "genre": "Romance",
+    "coverImageUrl": null,
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/northanger-abbey.pdf",
+    "publicationYear": 1817
+  },
+  {
+    "title": "Tess of the d'Urbervilles",
+    "author": "Thomas Hardy",
+    "description": "Sent to claim kinship with a rich family, Tess is wronged by one man and judged by another. Hardy's most famous novel is on her side against the rules of her time.",
+    "genre": "Romance",
+    "coverImageUrl": null,
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/tess-of-the-durbervilles.pdf",
+    "publicationYear": 1891
+  },
+  {
+    "title": "Agnes Grey",
+    "author": "Anne Brontë",
+    "description": "A clergyman's daughter goes out to work as a governess and meets spoiled children, careless employers and, slowly, love. Anne Brontë drew on her own experience.",
+    "genre": "Romance",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8242924-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/agnes-grey.pdf",
+    "publicationYear": 1847
+  },
+  {
+    "title": "Madame Bovary",
+    "author": "Gustave Flaubert",
+    "description": "Married to a dull country doctor, Emma Bovary looks for the passion she has read about in novels, through affairs and debts that close in on her.",
+    "genre": "Romance",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15009957-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/madame-bovary.pdf",
+    "publicationYear": 1857
+  },
+  {
+    "title": "The Age of Innocence",
+    "author": "Edith Wharton",
+    "description": "Newland Archer is about to make a perfect marriage in 1870s New York when his fiancée's cousin, the unconventional Countess Olenska, returns from Europe.",
+    "genre": "Romance",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/13527724-L.jpg",
+    "pdfUrl": "https://archive.org/download/ageofinnocence1920whar/ageofinnocence1920whar.pdf",
+    "publicationYear": 1920
+  },
+  {
+    "title": "Far from the Madding Crowd",
+    "author": "Thomas Hardy",
+    "description": "Bathsheba Everdene inherits a farm and runs it herself, courted by a patient shepherd, a lonely landowner and a dashing sergeant.",
+    "genre": "Romance",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/902038-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924013477421/cu31924013477421.pdf",
+    "publicationYear": 1874
+  },
+  {
+    "title": "The Sign of the Four",
+    "author": "Arthur Conan Doyle",
+    "description": "A young woman receives a pearl by post every year from an unknown sender. Holmes and Watson follow the trail to a stolen treasure and a chase down the Thames.",
+    "genre": "Mystery",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/9247987-L.jpg",
+    "pdfUrl": "https://sherlock-holm.es/stories/pdf/a4/1-sided/sign.pdf",
+    "publicationYear": 1890
+  },
+  {
+    "title": "The Memoirs of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "description": "More cases from Baker Street, among them \"Silver Blaze\" and \"The Final Problem\", in which Holmes meets Professor Moriarty at the Reichenbach Falls.",
+    "genre": "Mystery",
+    "coverImageUrl": null,
+    "pdfUrl": "https://sherlock-holm.es/stories/pdf/a4/1-sided/mems.pdf",
+    "publicationYear": 1893
+  },
+  {
+    "title": "The Return of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "description": "Three years after his supposed death, Holmes walks back into Watson's life. Thirteen cases follow, including \"The Dancing Men\" and \"The Six Napoleons\".",
+    "genre": "Mystery",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/9246467-L.jpg",
+    "pdfUrl": "https://sherlock-holm.es/stories/pdf/a4/1-sided/retn.pdf",
+    "publicationYear": 1905
+  },
+  {
+    "title": "The Valley of Fear",
+    "author": "Arthur Conan Doyle",
+    "description": "A coded warning arrives too late to stop a murder in a moated manor house. The answer lies years earlier, in an American mining valley ruled by a secret society.",
+    "genre": "Mystery",
+    "coverImageUrl": null,
+    "pdfUrl": "https://sherlock-holm.es/stories/pdf/a4/1-sided/vall.pdf",
+    "publicationYear": 1915
+  },
+  {
+    "title": "The Moonstone",
+    "author": "Wilkie Collins",
+    "description": "A sacred Indian diamond is given to Rachel Verinder on her birthday and vanishes the same night. Several witnesses tell the story in one of the first detective novels in English.",
+    "genre": "Mystery",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8237041-L.jpg",
+    "pdfUrl": "https://archive.org/download/moonstone00coll/moonstone00coll.pdf",
+    "publicationYear": 1868
+  },
+  {
+    "title": "The Woman in White",
+    "author": "Wilkie Collins",
+    "description": "On a moonlit road, a drawing teacher meets a frightened woman dressed all in white. Her secret leads to a plot around an heiress, and to the charming, sinister Count Fosco.",
+    "genre": "Mystery",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/4684227-L.jpg",
+    "pdfUrl": "https://archive.org/download/womaninwhite00colluoft/womaninwhite00colluoft.pdf",
+    "publicationYear": 1860
+  },
+  {
+    "title": "The Mystery of the Yellow Room",
+    "author": "Gaston Leroux",
+    "description": "A woman is attacked in a room locked from the inside, and the attacker has disappeared. The young reporter Rouletabille takes on a classic locked-room puzzle.",
+    "genre": "Mystery",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15712613-L.jpg",
+    "pdfUrl": "https://archive.org/download/bwb_P9-DLG-684/bwb_P9-DLG-684.pdf",
+    "publicationYear": 1907
+  },
+  {
+    "title": "The Innocence of Father Brown",
+    "author": "G. K. Chesterton",
+    "description": "A small, round, forgetful-looking priest solves crimes because he understands sinners. Twelve stories, starting with his first meeting with the thief Flambeau.",
+    "genre": "Mystery",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/94081-L.jpg",
+    "pdfUrl": "https://archive.org/download/innocenceoffathe01ches/innocenceoffathe01ches.pdf",
+    "publicationYear": 1911
+  },
+  {
+    "title": "Kidnapped",
+    "author": "Robert Louis Stevenson",
+    "description": "Cheated of his inheritance and put on a ship bound for the Carolinas, young David Balfour escapes across the Scottish Highlands with the rebel Alan Breck Stewart.",
+    "genre": "Thriller",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15185694-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/kidnapped.pdf",
+    "publicationYear": 1886
+  },
+  {
+    "title": "Treasure Island",
+    "author": "Robert Louis Stevenson",
+    "description": "A map, a schooner and a one-legged sea cook named Long John Silver: Jim Hawkins sails for buried treasure and finds himself in the middle of a mutiny.",
+    "genre": "Thriller",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/13859660-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/treasure-island.pdf",
+    "publicationYear": 1883
+  },
+  {
+    "title": "The Three Musketeers",
+    "author": "Alexandre Dumas",
+    "description": "D'Artagnan comes to Paris to join the King's Musketeers and, with Athos, Porthos and Aramis, is caught up in duels, a queen's secret and the schemes of Cardinal Richelieu.",
+    "genre": "Thriller",
+    "coverImageUrl": null,
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/the-three-musketeers.pdf",
+    "publicationYear": 1844
+  },
+  {
+    "title": "The Riddle of the Sands",
+    "author": "Erskine Childers",
+    "description": "Two young Englishmen sailing off the German coast notice something they were not meant to see. One of the first modern spy novels.",
+    "genre": "Thriller",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15589987-L.jpg",
+    "pdfUrl": "https://archive.org/download/riddlesandsarec00chilgoog/riddlesandsarec00chilgoog.pdf",
+    "publicationYear": 1903
+  },
+  {
+    "title": "The Secret Agent",
+    "author": "Joseph Conrad",
+    "description": "Mr Verloc keeps a shabby shop in London and spies for a foreign embassy. Ordered to blow up the Greenwich Observatory, he destroys his own family instead.",
+    "genre": "Thriller",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8239401-L.jpg",
+    "pdfUrl": "https://archive.org/download/secretagentasimp031220mbp/secretagentasimp031220mbp.pdf",
+    "publicationYear": 1907
+  },
+  {
+    "title": "The Prisoner of Zenda",
+    "author": "Anthony Hope",
+    "description": "An English gentleman looks exactly like the King of Ruritania. When the King is drugged before his coronation, the visitor must take his place.",
+    "genre": "Thriller",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/105814-L.jpg",
+    "pdfUrl": "https://archive.org/download/prisonerzendabe01hopegoog/prisonerzendabe01hopegoog.pdf",
+    "publicationYear": 1894
+  },
+  {
+    "title": "King Solomon's Mines",
+    "author": "H. Rider Haggard",
+    "description": "The hunter Allan Quatermain leads a search for a missing man and a legendary treasure deep in an unmapped part of Africa. An adventure classic, marked by the colonial views of its time.",
+    "genre": "Thriller",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8665393-L.jpg",
+    "pdfUrl": "https://archive.org/download/kingsolomonsmine00hagguoft/kingsolomonsmine00hagguoft.pdf",
+    "publicationYear": 1885
+  },
+  {
+    "title": "The Man Who Was Thursday",
+    "author": "G. K. Chesterton",
+    "description": "A poet working for the police infiltrates a council of anarchists named after the days of the week, and finds that nobody there is what he seems.",
+    "genre": "Thriller",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15281602-L.jpg",
+    "pdfUrl": "https://archive.org/download/manwhowasthursda00ches/manwhowasthursda00ches.pdf",
+    "publicationYear": 1908
+  },
+  {
+    "title": "The Island of Doctor Moreau",
+    "author": "H. G. Wells",
+    "description": "A shipwrecked man lands on an island where a scientist is turning animals into something like people. Wells's darkest question is where the animal stops.",
+    "genre": "Science Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15511467-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/the-island-of-doctor-moreau.pdf",
+    "publicationYear": 1896
+  },
+  {
+    "title": "Erewhon",
+    "author": "Samuel Butler",
+    "description": "A traveller crosses the mountains into a country where illness is a crime, crime is an illness and machines are banned because they might evolve.",
+    "genre": "Science Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/825789-L.jpg",
+    "pdfUrl": "https://www.planetebook.com/free-ebooks/erewhon.pdf",
+    "publicationYear": 1872
+  },
+  {
+    "title": "The Invisible Man",
+    "author": "H. G. Wells",
+    "description": "A stranger wrapped in bandages takes a room at a village inn. He has found the secret of invisibility, cannot undo it, and is losing his mind.",
+    "genre": "Science Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/6419199-L.jpg",
+    "pdfUrl": "https://archive.org/download/invisiblemanagr00wellgoog/invisiblemanagr00wellgoog.pdf",
+    "publicationYear": 1897
+  },
+  {
+    "title": "The First Men in the Moon",
+    "author": "H. G. Wells",
+    "description": "A failed businessman and an absent-minded inventor fly to the Moon in a sphere that shuts out gravity, and find that somebody lives inside it.",
+    "genre": "Science Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8081288-L.jpg",
+    "pdfUrl": "https://archive.org/download/firstmeninmoo00well/firstmeninmoo00well.pdf",
+    "publicationYear": 1901
+  },
+  {
+    "title": "Twenty Thousand Leagues Under the Sea",
+    "author": "Jules Verne",
+    "description": "Sent to hunt a sea monster, Professor Aronnax finds a submarine instead: the Nautilus, commanded by the brilliant and bitter Captain Nemo.",
+    "genre": "Science Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15048790-L.jpg",
+    "pdfUrl": "https://archive.org/download/twentythousandle00unse/twentythousandle00unse.pdf",
+    "publicationYear": 1870
+  },
+  {
+    "title": "A Journey to the Centre of the Earth",
+    "author": "Jules Verne",
+    "description": "A coded note sends Professor Lidenbrock, his nephew and their guide down an Icelandic volcano, towards an underground sea and creatures thought long extinct.",
+    "genre": "Science Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8226778-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924090934815/cu31924090934815.pdf",
+    "publicationYear": 1864
+  },
+  {
+    "title": "The Lost World",
+    "author": "Arthur Conan Doyle",
+    "description": "Professor Challenger claims that dinosaurs still live on a plateau in South America. A reporter joins the expedition sent to prove him wrong.",
+    "genre": "Science Fiction",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8231444-L.jpg",
+    "pdfUrl": "https://archive.org/download/lostworldbeingac00doylrich/lostworldbeingac00doylrich.pdf",
+    "publicationYear": 1912
+  },
+  {
+    "title": "Flatland",
+    "author": "Edwin A. Abbott",
+    "description": "A square living in a world of two dimensions is visited by a sphere. A short, funny book about geometry, and about people who refuse to see further.",
+    "genre": "Science Fiction",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/flatlandromanceo00abbouoft/flatlandromanceo00abbouoft.pdf",
+    "publicationYear": 1884
+  },
+  {
+    "title": "The Phantom of the Opera",
+    "author": "Gaston Leroux",
+    "description": "Beneath the Paris Opera lives a masked genius who teaches the singer Christine Daaé, and will not let anyone else have her.",
+    "genre": "Horror",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/14703470-L.jpg",
+    "pdfUrl": "https://archive.org/download/phantomofopera00lero/phantomofopera00lero.pdf",
+    "publicationYear": 1910
+  },
+  {
+    "title": "The Turn of the Screw",
+    "author": "Henry James",
+    "description": "A governess in a lonely country house becomes sure that two ghosts are after the children in her care. James never says whether she is right.",
+    "genre": "Horror",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/181493-L.jpg",
+    "pdfUrl": "https://archive.org/download/twomagicsturnofs00jameiala/twomagicsturnofs00jameiala.pdf",
+    "publicationYear": 1898
+  },
+  {
+    "title": "The Castle of Otranto",
+    "author": "Horace Walpole",
+    "description": "A giant helmet falls from the sky and crushes the heir on his wedding day. With its curses, secret passages and moving portraits, this is the first Gothic novel.",
+    "genre": "Horror",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/6468730-L.jpg",
+    "pdfUrl": "https://archive.org/download/castleofotranto00walpuoft/castleofotranto00walpuoft.pdf",
+    "publicationYear": 1764
+  },
+  {
+    "title": "The King in Yellow",
+    "author": "Robert W. Chambers",
+    "description": "Strange tales linked by a forbidden play that drives its readers mad. The book inspired H. P. Lovecraft and generations of horror writers.",
+    "genre": "Horror",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15282245-L.jpg",
+    "pdfUrl": "https://archive.org/download/kinginyellow00chamrich/kinginyellow00chamrich.pdf",
+    "publicationYear": 1895
+  },
+  {
+    "title": "The Souls of Black Folk",
+    "author": "W. E. B. Du Bois",
+    "description": "Fourteen essays on the lives of Black Americans after slavery, combining history, sociology and memoir. Du Bois names the \"double consciousness\" of living behind the veil.",
+    "genre": "History",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15281810-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924024920492/cu31924024920492.pdf",
+    "publicationYear": 1903
+  },
+  {
+    "title": "The History of the Peloponnesian War",
+    "author": "Thucydides",
+    "description": "An Athenian general's account of the long war between Athens and Sparta, and one of the first histories to look for causes in people rather than gods.",
+    "genre": "History",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/pelocrawleyr00thucuoft/pelocrawleyr00thucuoft.pdf",
+    "publicationYear": null
+  },
+  {
+    "title": "The Gallic War",
+    "author": "Julius Caesar",
+    "description": "Caesar's own account of his campaigns in Gaul, Germany and Britain: clear, fast and written to make its author look good.",
+    "genre": "History",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/12621925-L.jpg",
+    "pdfUrl": "https://archive.org/download/caesarscommentar00caes/caesarscommentar00caes.pdf",
+    "publicationYear": null
+  },
+  {
+    "title": "The French Revolution",
+    "author": "Thomas Carlyle",
+    "description": "From the last years of Louis XV to the rise of Napoleon, told in a dramatic, breathless style that puts the reader in the middle of the crowd.",
+    "genre": "History",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/frenchrevolutio03carlgoog/frenchrevolutio03carlgoog.pdf",
+    "publicationYear": 1837
+  },
+  {
+    "title": "Ten Days That Shook the World",
+    "author": "John Reed",
+    "description": "The American journalist John Reed was in Petrograd in 1917 when the Bolsheviks took power. This is his day-by-day account, by an open supporter.",
+    "genre": "History",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/tendaysthatshook0000john_y7u1/tendaysthatshook0000john_y7u1.pdf",
+    "publicationYear": 1919
+  },
+  {
+    "title": "A Short History of the World",
+    "author": "H. G. Wells",
+    "description": "From the formation of the Earth to the aftermath of the First World War in one readable volume, by the author of The Time Machine.",
+    "genre": "History",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/849676-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924028328908/cu31924028328908.pdf",
+    "publicationYear": 1922
+  },
+  {
+    "title": "The Travels of Marco Polo",
+    "author": "Marco Polo",
+    "description": "A Venetian merchant describes his journey across Asia and his years at the court of Kublai Khan, in the book that shaped Europe's idea of the East.",
+    "genre": "History",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/8237917-L.jpg",
+    "pdfUrl": "https://archive.org/download/travelsofmarcopo00polo/travelsofmarcopo00polo.pdf",
+    "publicationYear": null
+  },
+  {
+    "title": "The Autobiography of Benjamin Franklin",
+    "author": "Benjamin Franklin",
+    "description": "A printer's apprentice becomes a writer, inventor and statesman. Franklin tells his own story, including his famous plan for reaching moral perfection.",
+    "genre": "Biography",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/14875144-L.jpg",
+    "pdfUrl": "https://archive.org/download/autobiobenfran00miffrich/autobiobenfran00miffrich.pdf",
+    "publicationYear": 1791
+  },
+  {
+    "title": "Up from Slavery",
+    "author": "Booker T. Washington",
+    "description": "Born into slavery, Booker T. Washington worked his way to an education and founded the Tuskegee Institute, a school for Black Americans.",
+    "genre": "Biography",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/119317-L.jpg",
+    "pdfUrl": "https://archive.org/download/upfromslaveryaut00washuoft/upfromslaveryaut00washuoft.pdf",
+    "publicationYear": 1901
+  },
+  {
+    "title": "Twelve Years a Slave",
+    "author": "Solomon Northup",
+    "description": "Solomon Northup, a free Black man from New York, was kidnapped in 1841 and sold into slavery in Louisiana. He tells how he survived and got home.",
+    "genre": "Biography",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/14856045-L.jpg",
+    "pdfUrl": "https://archive.org/download/12yearsaslave00nortrich/12yearsaslave00nortrich.pdf",
+    "publicationYear": 1853
+  },
+  {
+    "title": "Incidents in the Life of a Slave Girl",
+    "author": "Harriet Jacobs",
+    "description": "Harriet Jacobs hid for almost seven years in a tiny attic to escape the man who enslaved her. One of the few accounts of slavery written by a woman who lived it.",
+    "genre": "Biography",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/incidentsinlifeo1861jaco/incidentsinlifeo1861jaco.pdf",
+    "publicationYear": 1861
+  },
+  {
+    "title": "The Confessions of Saint Augustine",
+    "author": "Augustine of Hippo",
+    "description": "Augustine looks back on his youth, his ambitions and his long road to faith. Often called the first autobiography in Western literature.",
+    "genre": "Biography",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15394066-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924029217720/cu31924029217720.pdf",
+    "publicationYear": null
+  },
+  {
+    "title": "Life on the Mississippi",
+    "author": "Mark Twain",
+    "description": "Mark Twain remembers his years as a steamboat pilot, then returns decades later to see what has become of the great river and its towns.",
+    "genre": "Biography",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/lifeonmississip01twaigoog/lifeonmississip01twaigoog_text.pdf",
+    "publicationYear": 1883
+  },
+  {
+    "title": "Walden",
+    "author": "Henry David Thoreau",
+    "description": "Thoreau spent two years in a cabin he built beside a pond, to find out how little a person needs. A book about simplicity, nature and thinking for yourself.",
+    "genre": "Self-development",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/11248037-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924021445741/cu31924021445741.pdf",
+    "publicationYear": 1854
+  },
+  {
+    "title": "As a Man Thinketh",
+    "author": "James Allen",
+    "description": "A very short book with one idea: our habits of thought shape our character and our circumstances, and we can choose them.",
+    "genre": "Self-development",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/850412-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924029124308/cu31924029124308.pdf",
+    "publicationYear": 1903
+  },
+  {
+    "title": "Self-Help",
+    "author": "Samuel Smiles",
+    "description": "Through the lives of inventors, artists and workers, Smiles argues that perseverance matters more than talent or birth. It gave the self-help genre its name.",
+    "genre": "Self-development",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/2341004-L.jpg",
+    "pdfUrl": "https://archive.org/download/selfhelpwithillu00smil/selfhelpwithillu00smil.pdf",
+    "publicationYear": 1859
+  },
+  {
+    "title": "How to Live on 24 Hours a Day",
+    "author": "Arnold Bennett",
+    "description": "Everyone gets the same amount of time each day. Bennett gives witty, practical advice on using the hours outside work to live more fully.",
+    "genre": "Self-development",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/13813675-L.jpg",
+    "pdfUrl": "https://archive.org/download/howtoliveon24hou00bennuoft/howtoliveon24hou00bennuoft.pdf",
+    "publicationYear": 1908
+  },
+  {
+    "title": "Essays: First Series",
+    "author": "Ralph Waldo Emerson",
+    "description": "Twelve essays, including \"Self-Reliance\", in which Emerson urges readers to trust their own mind. This edition also contains the second series.",
+    "genre": "Self-development",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/essaysfirstsecon01emeruoft/essaysfirstsecon01emeruoft.pdf",
+    "publicationYear": 1841
+  },
+  {
+    "title": "The Science of Getting Rich",
+    "author": "Wallace D. Wattles",
+    "description": "A short guide from 1910 that treats wealth as a matter of clear purpose and creating value rather than competing. An early classic of positive thinking.",
+    "genre": "Self-development",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/854989-L.jpg",
+    "pdfUrl": "https://archive.org/download/TheScienceOfGettingRich1910_2018/The_Science_Of_Getting_Rich_1910_text.pdf",
+    "publicationYear": 1910
+  },
+  {
+    "title": "Acres of Diamonds",
+    "author": "Russell H. Conwell",
+    "description": "A lecture given thousands of times: opportunity is usually close to home, if you look properly. With an account of the life of its author.",
+    "genre": "Self-development",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/15582243-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924029452467/cu31924029452467.pdf",
+    "publicationYear": 1890
+  },
+  {
+    "title": "My Life and Work",
+    "author": "Henry Ford",
+    "description": "Henry Ford explains how he built the Model T, the moving assembly line and the five-dollar day, and what he believed a business is for.",
+    "genre": "Technology",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/mylifeandwork00crowgoog/mylifeandwork00crowgoog.pdf",
+    "publicationYear": 1922
+  },
+  {
+    "title": "The Principles of Scientific Management",
+    "author": "Frederick Winslow Taylor",
+    "description": "Time studies, planned tasks and training: Taylor's short, much-debated book changed how factories, and later offices, were run.",
+    "genre": "Technology",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/756256-L.jpg",
+    "pdfUrl": "https://archive.org/download/principlesofscie00taylrich/principlesofscie00taylrich.pdf",
+    "publicationYear": 1911
+  },
+  {
+    "title": "On the Economy of Machinery and Manufactures",
+    "author": "Charles Babbage",
+    "description": "The designer of the first mechanical computer visits the factories of the Industrial Revolution and explains how machines, prices and the division of labour work.",
+    "genre": "Technology",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/bub_gb_j5QDrJuk1hAC/bub_gb_j5QDrJuk1hAC.pdf",
+    "publicationYear": 1832
+  },
+  {
+    "title": "Experiments with Alternate Currents of High Potential and High Frequency",
+    "author": "Nikola Tesla",
+    "description": "Tesla's famous 1892 London lecture, in which he lit lamps without wires and described the experiments behind them.",
+    "genre": "Technology",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/12542936-L.jpg",
+    "pdfUrl": "https://archive.org/download/experimentswitha00tesl_0/experimentswitha00tesl_0.pdf",
+    "publicationYear": 1892
+  },
+  {
+    "title": "Vehicles of the Air",
+    "author": "Victor Lougheed",
+    "description": "An early handbook of flight from 1909, when aeroplanes were six years old: how they are built, how they are steered and who was flying them.",
+    "genre": "Technology",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/vehiclesair00louggoog/vehiclesair00louggoog.pdf",
+    "publicationYear": 1909
+  },
+  {
+    "title": "Relativity: The Special and General Theory",
+    "author": "Albert Einstein",
+    "description": "Einstein explains his own theory to readers without advanced mathematics, using trains, clocks and falling lifts.",
+    "genre": "Educational",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/11007141-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924011804774/cu31924011804774.pdf",
+    "publicationYear": 1916
+  },
+  {
+    "title": "The Elements of Style",
+    "author": "William Strunk Jr.",
+    "description": "The original short rulebook of clear English writing. \"Omit needless words\" is still its best-known advice.",
+    "genre": "Educational",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/10515358-L.jpg",
+    "pdfUrl": "https://archive.org/download/cu31924014450716/cu31924014450716.pdf",
+    "publicationYear": 1918
+  },
+  {
+    "title": "Calculus Made Easy",
+    "author": "Silvanus P. Thompson",
+    "description": "\"What one fool can do, another can.\" A friendly introduction to calculus that gets rid of the fear before it gets to the formulas.",
+    "genre": "Educational",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/173276-L.jpg",
+    "pdfUrl": "https://archive.org/download/CalculusMadeEasy/Calculus_Made_Easy_Thompson_text.pdf",
+    "publicationYear": 1910
+  },
+  {
+    "title": "The Chemical History of a Candle",
+    "author": "Michael Faraday",
+    "description": "Six lectures for young people in which the great scientist Michael Faraday uses one burning candle to explain chemistry and physics.",
+    "genre": "Educational",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/313672-L.jpg",
+    "pdfUrl": "https://archive.org/download/chemicalhistoryo00faraiala/chemicalhistoryo00faraiala.pdf",
+    "publicationYear": 1861
+  },
+  {
+    "title": "The Voyage of the Beagle",
+    "author": "Charles Darwin",
+    "description": "Darwin's journal of five years around the world as a young naturalist, with the fossils, islands and animals that led him to his theory of evolution.",
+    "genre": "Educational",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/10375623-L.jpg",
+    "pdfUrl": "https://archive.org/download/journalofresea00darw/journalofresea00darw.pdf",
+    "publicationYear": 1839
+  },
+  {
+    "title": "The Republic",
+    "author": "Plato",
+    "description": "Socrates and his friends try to define justice by imagining a perfect city. It includes the allegory of the cave, one of philosophy's most famous images.",
+    "genre": "Educational",
+    "coverImageUrl": null,
+    "pdfUrl": "https://archive.org/download/republicofplatoi00platiala/republicofplatoi00platiala.pdf",
+    "publicationYear": null
+  },
+  {
+    "title": "The Wealth of Nations",
+    "author": "Adam Smith",
+    "description": "Why are some countries richer than others? Smith's answer, from the division of labour to free trade, founded modern economics.",
+    "genre": "Educational",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/12816911-L.jpg",
+    "pdfUrl": "https://archive.org/download/WealthOfNationsAdamSmith/Wealth%20of%20Nations_Adam%20Smith.pdf",
+    "publicationYear": 1776
+  },
+  {
+    "title": "Democracy and Education",
+    "author": "John Dewey",
+    "description": "Dewey argues that people learn by doing, and that a democracy depends on schools that teach how to think rather than what to repeat.",
+    "genre": "Educational",
+    "coverImageUrl": "https://covers.openlibrary.org/b/id/6738842-L.jpg",
+    "pdfUrl": "https://archive.org/download/democracyandeduc00deweuoft/democracyandeduc00deweuoft.pdf",
+    "publicationYear": 1916
   }
 ]
