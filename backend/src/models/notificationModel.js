@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { coverPathFor } = require('../utils/covers');
 
 function toNotification(row) {
   return {
@@ -9,7 +10,13 @@ function toNotification(row) {
     createdAt: row.created_at,
     // The book is read live, so a later change of cover or title shows here too.
     book: row.book_id
-      ? { id: row.book_id, title: row.title, author: row.author, coverImageUrl: row.cover_image_url }
+      ? {
+          id: row.book_id,
+          title: row.title,
+          author: row.author,
+          coverImageUrl: row.cover_image_url,
+          coverPath: coverPathFor(row.cover_image_url),
+        }
       : null,
   };
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { buildUrl } from '../../api/client';
 
 function TypesetCover({ book }) {
   return (
@@ -11,18 +12,20 @@ function TypesetCover({ book }) {
 }
 
 // Shows a typeset cover in the brand colours straight away, and fades the
-// real image in once it has loaded. Some cover hosts take several seconds;
-// if the image fails or there is none, the typeset cover simply stays.
+// real image in once it has loaded. If it fails or there is none, the typeset
+// cover simply stays. Covers linked from other websites, which can take several
+// seconds, come from the API's own copy (`coverPath`).
 export default function BookCover({ book, eager = false, className = '' }) {
   const [state, setState] = useState('loading');
+  const src = book?.coverPath ? buildUrl(book.coverPath) : book?.coverImageUrl;
 
   useEffect(() => {
     setState('loading');
-  }, [book?.coverImageUrl]);
+  }, [src]);
 
   if (!book) return <div className={`cover ${className}`} aria-hidden="true" />;
 
-  const hasImage = Boolean(book.coverImageUrl) && state !== 'failed';
+  const hasImage = Boolean(src) && state !== 'failed';
 
   return (
     <div
@@ -34,7 +37,7 @@ export default function BookCover({ book, eager = false, className = '' }) {
       {hasImage && (
         <img
           className="cover__img"
-          src={book.coverImageUrl}
+          src={src}
           alt={`Cover of ${book.title} by ${book.author}`}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"

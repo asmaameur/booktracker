@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { coverPathFor } = require('../utils/covers');
 
 const SORT_ORDERS = {
   newest: 'rv.updated_at DESC, rv.id DESC',
@@ -141,7 +142,13 @@ async function findLatest(limit, db = pool) {
     comment: row.comment,
     createdAt: row.created_at,
     userName: row.user_name,
-    book: { id: row.book_id, title: row.title, author: row.author, coverImageUrl: row.cover_image_url },
+    book: {
+      id: row.book_id,
+      title: row.title,
+      author: row.author,
+      coverImageUrl: row.cover_image_url,
+      coverPath: coverPathFor(row.cover_image_url),
+    },
   }));
 }
 

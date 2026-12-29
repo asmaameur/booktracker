@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, BookOpenCheck, FileText, MessageSquareText } from 'lucide-react';
 import BookCover from '../../components/books/BookCover';
 import ReadingGoal from '../../components/books/ReadingGoal';
+import StreakTile from '../../components/books/StreakTile';
 import { ColumnBars, RankedBars } from '../../components/charts/Charts';
 import { PageHeader, StatTile } from '../../components/ui/Display';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
@@ -71,7 +72,8 @@ export default function ReadingStatsPage() {
 
       <ReadingGoal stats={s} onChange={setStats} />
 
-      <section className="stat-row dashboard-section" aria-label="Summary">
+      <section className="stat-row stat-row--five dashboard-section" aria-label="Summary">
+        <StreakTile streak={s.streak} />
         <StatTile icon={BookOpenCheck} label={`Finished in ${s.year}`} value={s.finishedThisYear} />
         <StatTile icon={FileText} label="Pages this week" value={s.pages.thisWeek} note={`${s.pages.total} pages read in all`} />
         <StatTile icon={BookOpen} label="Reading now" value={s.shelf.reading} />
@@ -109,7 +111,7 @@ export default function ReadingStatsPage() {
               <h2 id="pages-title" className="panel__title">
                 Pages read this week
               </h2>
-              <p className="panel__subtitle">Counted when you read in BookTracker's reader</p>
+              <p className="panel__subtitle">New pages only: rereading is not counted twice</p>
             </div>
           </div>
           <div className="panel__body">

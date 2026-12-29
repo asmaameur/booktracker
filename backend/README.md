@@ -43,7 +43,7 @@ The full list of endpoints, with request and response examples, is in [API.md](A
 4. **Add the sample books and the admin account**
 
    ```bash
-   npm run db:seed           # 10 public-domain classics with covers and PDFs
+   npm run db:seed           # 115 public-domain books in 12 genres, with PDFs
    npm run db:create-admin   # uses ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD
    ```
 
@@ -64,7 +64,12 @@ The full list of endpoints, with request and response examples, is in [API.md](A
 | `npm run db:init`         | Creates the database (if missing) and all tables                |
 | `npm run db:seed`         | Adds the sample books (skips books that already exist)          |
 | `npm run db:create-admin` | Creates the admin from `.env`, or promotes an existing account  |
+| `npm run pdf:cache`       | Copies every linked PDF to this server ahead of time (optional) |
 | `npm test`                | Runs the API tests on a separate `booktracker_test` database    |
+
+Copies of linked PDFs are kept in `uploads/pdf-cache`, up to `PDF_CACHE_MAX_MB` (2048 by default, 0 turns them off). The ones opened longest ago are deleted first. Without `pdf:cache`, a book is copied the first time someone opens it.
+
+Covers linked from other websites are copied to `uploads/cover-cache` when the server starts, or when a new one is first shown.
 
 ## Project structure (MVC)
 
@@ -101,6 +106,8 @@ The screens people see are the React app in [`../frontend`](../frontend). `views
 erDiagram
     users ||--o{ user_books : "has in library"
     books ||--o{ user_books : "is in"
+    users ||--o{ bookmarks : "marks pages with"
+    books ||--o{ bookmarks : "has"
     users ||--o{ email_verification_tokens : "confirms email with"
 
     users {
@@ -133,6 +140,16 @@ erDiagram
         varchar reading_status "to_read | reading | read"
         int current_page
         int total_pages
+        int furthest_page
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    bookmarks {
+        int id PK
+        int user_id FK
+        int book_id FK
+        int page
+        text note
         timestamptz created_at
         timestamptz updated_at
     }

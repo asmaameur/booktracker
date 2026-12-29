@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Library, Trash2 } from 'lucide-react';
+import { BookOpen, Bookmark, Library, Search, SearchX, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import BookCover from '../../components/books/BookCover';
-import { ConfirmDialog } from '../../components/ui/Modal';
+import PageTracker from '../../components/books/PageTracker';
+import Modal, { ConfirmDialog } from '../../components/ui/Modal';
 import { PageHeader, ProgressMeter, StatusBadge } from '../../components/ui/Display';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { libraryApi } from '../../api';
@@ -23,7 +24,35 @@ const EMPTY_TEXT = {
   read: 'Books you finish will gather here.',
 };
 
-function LibraryItem({ entry, onStatusChange, onRemove, busy }) {
+const SORTS = [
+  { value: 'recent', label: 'Last opened' },
+  { value: 'title', label: 'Title (A–Z)' },
+  { value: 'author', label: 'Author (A–Z)' },
+  { value: 'progress', label: 'Most progress' },
+];
+
+const byTitle = (a, b) => a.book.title.localeCompare(b.book.title);
+const COMPARE = {
+  title: byTitle,
+  author: (a, b) => a.book.author.localeCompare(b.book.author) || byTitle(a, b),
+  progress: (a, b) => b.progressPercent - a.progressPercent || b.currentPage - a.currentPage || byTitle(a, b),
+};
+
+// Lowercase without accents, so "bronte" finds "Brontë".
+const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+// The API sends the whole shelf, last opened first, so searching and sorting
+// happen here.
+function arrange(items, search, sort) {
+  const words = normalize(search).split(/\s+/).filter(Boolean);
+  const found = items.filter(({ book }) => {
+    const text = normalize(`${book.title} ${book.author}`);
+    return words.every((word) => text.includes(word));
+  });
+  return COMPARE[sort] ? found.sort(COMPARE[sort]) : found;
+}
+
+function LibraryItem({ entry, onStatusChange, onTrack, onRemove, busy }) {
   const { book } = entry;
   const started = entry.currentPage > 0;
   const statusId = `status-${entry.id}`;
@@ -74,7 +103,15 @@ function LibraryItem({ entry, onStatusChange, onRemove, busy }) {
             {started ? 'Continue' : 'Read'}
           </Button>
         ) : (
-          <span className="badge badge--muted">No PDF yet</span>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={Bookmark}
+            onClick={() => onTrack(entry)}
+            aria-label={`Update my page in ${book.title}`}
+          >
+            Update page
+          </Button>
         )}
         <Button
           variant="danger-ghost"
@@ -95,8 +132,21 @@ export default function LibraryPage() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || '';
+  const sort = COMPARE[params.get('sort')] ? params.get('sort') : 'recent';
+  const [search, setSearch] = useState('');
+  const setParam = (key, value) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true }
+    );
   const library = useApi((signal) => libraryApi.list(status || undefined, signal), [status]);
   const [busyId, setBusyId] = useState(null);
+  const [toTrack, setToTrack] = useState(null);
   const [toRemove, setToRemove] = useState(null);
   const [removing, setRemoving] = useState(false);
 
@@ -129,13 +179,14 @@ export default function LibraryPage() {
 
   const counts = library.data?.counts;
   const items = library.data?.items ?? [];
+  const shown = arrange(items, search, sort);
 
   return (
     <>
       <PageHeader
         eyebrow="Your shelves"
         title="My Library"
-        description="Only you can see this library. Change a book's status as you read; your page is saved automatically."
+        description="Only you can see this library. Change a book's status as you read; your page is saved automatically in the PDF reader."
         actions={
           <Button as={Link} to="/app/catalogue" variant="secondary">
             Find more books
@@ -151,7 +202,7 @@ export default function LibraryPage() {
             role="tab"
             className="tab"
             aria-selected={status === tab.value}
-            onClick={() => setParams(tab.value ? { status: tab.value } : {}, { replace: true })}
+            onClick={() => setParam('status', tab.value)}
           >
             {tab.value && <span className={`dot dot--${tab.value}`} aria-hidden="true" />}
             {tab.label}
@@ -159,6 +210,43 @@ export default function LibraryPage() {
           </button>
         ))}
       </div>
+
+      {counts?.total > 0 && (
+        <div className="filters filters--two" role="search">
+          <div className="filters__search field__control">
+            <label htmlFor="library-search" className="visually-hidden">
+              Search my library by title or author
+            </label>
+            <Search className="input-icon" aria-hidden="true" />
+            <input
+              id="library-search"
+              type="search"
+              className="input input--with-icon"
+              placeholder="Search by title or author"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label htmlFor="library-sort" className="visually-hidden">
+              Sort by
+            </label>
+            <select
+              id="library-sort"
+              className="select"
+              value={sort}
+              onChange={(event) => setParam('sort', event.target.value === 'recent' ? '' : event.target.value)}
+            >
+              {SORTS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
 
       <div role="tabpanel" aria-label={TABS.find((t) => t.value === status)?.label}>
         {library.loading && !library.data ? (
@@ -171,20 +259,39 @@ export default function LibraryPage() {
               Browse the catalogue
             </Button>
           </EmptyState>
+        ) : shown.length === 0 ? (
+          <EmptyState icon={SearchX} title="No book found" text={`Nothing on this shelf matches “${search.trim()}”.`}>
+            <Button variant="secondary" onClick={() => setSearch('')}>
+              Clear the search
+            </Button>
+          </EmptyState>
         ) : (
           <ul className={`library-list ${library.loading ? 'is-refreshing' : ''}`}>
-            {items.map((entry) => (
+            {shown.map((entry) => (
               <LibraryItem
                 key={entry.id}
                 entry={entry}
                 busy={busyId === entry.id}
                 onStatusChange={changeStatus}
+                onTrack={setToTrack}
                 onRemove={setToRemove}
               />
             ))}
           </ul>
         )}
       </div>
+
+      <Modal open={Boolean(toTrack)} title={toTrack?.book.title} onClose={() => setToTrack(null)}>
+        {toTrack && (
+          <PageTracker
+            entry={toTrack}
+            onSaved={() => {
+              setToTrack(null);
+              library.reload();
+            }}
+          />
+        )}
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(toRemove)}

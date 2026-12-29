@@ -121,27 +121,46 @@ async function remove(userId, bookId, db = pool) {
 
 // Saves the reader's position, adding the book to their library if needed.
 // Status moves forward automatically: "to read" becomes "reading" once a page
-// is saved, and reaching the last page marks the book as "read".
-async function saveProgress(userId, bookId, { currentPage, totalPages }, db = pool) {
+// is saved, and reaching the last page marks the book as "read", unless
+// `finished` is false (the reader skipped ahead and has not confirmed it).
+async function saveProgress(userId, bookId, { currentPage, totalPages, finished = true }, db = pool) {
   await db.query(
     `INSERT INTO user_books AS ub (user_id, book_id, reading_status, current_page, total_pages)
      VALUES (
        $1, $2,
-       CASE WHEN $4::int IS NOT NULL AND $3::int >= $4::int THEN 'read' ELSE 'reading' END,
+       CASE WHEN $5::boolean AND $4::int IS NOT NULL AND $3::int >= $4::int THEN 'read' ELSE 'reading' END,
        $3, $4
      )
      ON CONFLICT (user_id, book_id) DO UPDATE SET
        current_page = EXCLUDED.current_page,
        total_pages = COALESCE(EXCLUDED.total_pages, ub.total_pages),
        reading_status = CASE
-         WHEN COALESCE(EXCLUDED.total_pages, ub.total_pages) IS NOT NULL
+         WHEN $5::boolean AND COALESCE(EXCLUDED.total_pages, ub.total_pages) IS NOT NULL
               AND EXCLUDED.current_page >= COALESCE(EXCLUDED.total_pages, ub.total_pages) THEN 'read'
          WHEN ub.reading_status = 'to_read' THEN 'reading'
          ELSE ub.reading_status
        END`,
-    [userId, bookId, currentPage, totalPages ?? null]
+    [userId, bookId, currentPage, totalPages ?? null, finished]
   );
   return findForUser(userId, bookId, db);
+}
+
+// Adds the book to the reader's library if needed and locks their entry until
+// the transaction ends, so two saves at once cannot count the same pages.
+async function lockPosition(userId, bookId, db) {
+  await db.query('INSERT INTO user_books (user_id, book_id) VALUES ($1, $2) ON CONFLICT (user_id, book_id) DO NOTHING', [
+    userId,
+    bookId,
+  ]);
+  const { rows } = await db.query(
+    'SELECT current_page, furthest_page FROM user_books WHERE user_id = $1 AND book_id = $2 FOR UPDATE',
+    [userId, bookId]
+  );
+  return { currentPage: rows[0].current_page, furthestPage: rows[0].furthest_page };
+}
+
+async function setFurthestPage(userId, bookId, page, db = pool) {
+  await db.query('UPDATE user_books SET furthest_page = $3 WHERE user_id = $1 AND book_id = $2', [userId, bookId, page]);
 }
 
 async function countForBook(bookId, db = pool) {
@@ -183,6 +202,8 @@ module.exports = {
   updateStatus,
   remove,
   saveProgress,
+  lockPosition,
+  setFurthestPage,
   countForBook,
   deleteForBook,
   countByStatus,

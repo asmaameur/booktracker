@@ -9,6 +9,7 @@ try {
 
 const app = require('./app');
 const { pool } = require('./config/db');
+const linkedCover = require('./services/linkedCover');
 const mailer = require('./config/mailer');
 const describeDbError = require('./utils/describeDbError');
 
@@ -31,6 +32,8 @@ async function start() {
   const server = app.listen(env.port, () => {
     console.log(`BookTracker API running on http://localhost:${env.port}/api`);
   });
+
+  linkedCover.copyMissing().catch((err) => console.warn(`Could not copy the linked covers: ${err.message}`));
 
   const shutdown = () => {
     server.close(() => pool.end().finally(() => process.exit(0)));

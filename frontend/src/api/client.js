@@ -107,38 +107,15 @@ export async function uploadFile(path, file, { signal } = {}) {
   return response.json();
 }
 
-// Downloads a binary file (a book's PDF) and reports progress from 0 to 1
-// when the server sends the file size.
-export async function requestFile(path, { signal, onProgress } = {}) {
+// Asks for the first byte of a file. Resolves if the server can send it, or
+// rejects with the reason: PDF.js only reports that loading failed, not why.
+export async function checkFile(path) {
   let response;
   try {
-    response = await fetch(buildUrl(path), { signal, headers: authHeaders() });
-  } catch (err) {
-    if (err.name === 'AbortError') throw err;
+    response = await fetch(buildUrl(path), { headers: { ...authHeaders(), Range: 'bytes=0-0' } });
+  } catch {
     throw new ApiError(NETWORK_MESSAGE, { code: 'NETWORK_ERROR' });
   }
   if (!response.ok) throw await toApiError(response);
-
-  const total = Number(response.headers.get('content-length')) || 0;
-  if (!response.body || !total || !onProgress) {
-    return new Uint8Array(await response.arrayBuffer());
-  }
-
-  const reader = response.body.getReader();
-  const chunks = [];
-  let received = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    received += value.length;
-    onProgress(Math.min(1, received / total));
-  }
-  const data = new Uint8Array(received);
-  let offset = 0;
-  for (const chunk of chunks) {
-    data.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return data;
+  await response.body?.cancel();
 }

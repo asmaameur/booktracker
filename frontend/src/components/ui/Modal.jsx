@@ -10,7 +10,11 @@ function Dialog({ title, onClose, children, footer }) {
 
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      // showModal() focuses the close button; a field can ask for it instead.
+      dialog.querySelector('[data-autofocus]')?.focus();
+    }
     return () => {
       if (dialog?.open) dialog.close();
     };

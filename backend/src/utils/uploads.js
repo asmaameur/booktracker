@@ -74,14 +74,16 @@ function localPathFor(url) {
 }
 
 // Deletes uploaded files that no book uses any more (after a book is edited
-// or deleted). External links and files still in use are left alone.
-async function removeUnusedUploads(urls, db = pool) {
+// or deleted). Files still in use are left alone.
+// `removeCopy(url)` is called for unused external links, which may have a copy.
+async function removeUnusedUploads(urls, { removeCopy, db = pool } = {}) {
   for (const url of new Set(urls.filter(Boolean))) {
     const file = localPathFor(url);
-    if (!file) continue;
+    if (!file && !removeCopy) continue;
     const { rowCount } = await db.query('SELECT 1 FROM books WHERE cover_image_url = $1 OR pdf_url = $1 LIMIT 1', [url]);
     if (rowCount === 0) {
-      await fs.promises.unlink(file).catch(() => {});
+      if (file) await fs.promises.unlink(file).catch(() => {});
+      else await removeCopy(url);
     }
   }
 }

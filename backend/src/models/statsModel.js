@@ -1,9 +1,9 @@
 const { pool } = require('../config/db');
 const { toBook } = require('./bookModel');
 
-// Adds pages to today's reading activity (called when progress moves forward).
+// Adds pages to today's reading activity (called when a reader's page
+// changes). 0 pages still marks the day as a reading day, for the streak.
 async function recordPages(userId, pages, db = pool) {
-  if (!(pages > 0)) return;
   await db.query(
     `INSERT INTO reading_activity (user_id, day, pages) VALUES ($1, CURRENT_DATE, $2)
      ON CONFLICT (user_id, day) DO UPDATE SET pages = reading_activity.pages + EXCLUDED.pages`,
@@ -29,9 +29,29 @@ async function deleteGoal(userId, year, db = pool) {
   return rowCount > 0;
 }
 
+// Days in a row with reading: the current streak (still alive if the last day
+// was yesterday) and the longest one. Consecutive days share the same
+// "day minus row number", which groups them into runs.
+async function readingStreak(userId, db = pool) {
+  const { rows } = await db.query(
+    `WITH days AS (
+       SELECT day, day - (ROW_NUMBER() OVER (ORDER BY day))::int AS run
+       FROM reading_activity WHERE user_id = $1
+     ), runs AS (
+       SELECT COUNT(*)::int AS length, MAX(day) AS last_day FROM days GROUP BY run
+     )
+     SELECT COALESCE(MAX(length) FILTER (WHERE last_day >= CURRENT_DATE - 1), 0) AS current,
+            COALESCE(MAX(length), 0) AS best,
+            COALESCE(BOOL_OR(last_day = CURRENT_DATE), FALSE) AS read_today
+     FROM runs`,
+    [userId]
+  );
+  return { current: rows[0].current, best: rows[0].best, readToday: rows[0].read_today };
+}
+
 // Everything the "My reading" page shows, for one reader and one year.
 async function readingStats(userId, year, db = pool) {
-  const [months, finished, pages, genres, shelf, ratings, target] = await Promise.all([
+  const [months, finished, pages, genres, shelf, ratings, target, streak] = await Promise.all([
     // Books finished in each month of the year (1-12).
     db.query(
       `SELECT EXTRACT(MONTH FROM finished_at)::int AS month, COUNT(*)::int AS count
@@ -74,7 +94,7 @@ async function readingStats(userId, year, db = pool) {
     db.query(
       `SELECT COUNT(*) FILTER (WHERE reading_status = 'reading')::int AS reading,
               COUNT(*) FILTER (WHERE reading_status = 'read')::int AS read,
-              COALESCE(SUM(current_page), 0)::int AS pages_total
+              COALESCE(SUM(furthest_page), 0)::int AS pages_total
        FROM user_books WHERE user_id = $1`,
       [userId]
     ),
@@ -84,6 +104,7 @@ async function readingStats(userId, year, db = pool) {
       [userId]
     ),
     findGoal(userId, year, db),
+    readingStreak(userId, db),
   ]);
 
   const byMonth = Array.from({ length: 12 }, (_, i) => months.rows.find((row) => row.month === i + 1)?.count ?? 0);
@@ -96,6 +117,7 @@ async function readingStats(userId, year, db = pool) {
     year,
     goal: target ? { target, finished: finishedThisYear, percent: Math.min(100, Math.round((finishedThisYear / target) * 100)) } : null,
     finishedThisYear,
+    streak,
     byMonth,
     recentlyFinished: finished.rows.map((row) => ({ ...toBook(row), finishedAt: row.finished_at })),
     pages: {

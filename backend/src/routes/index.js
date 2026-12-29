@@ -15,6 +15,7 @@ router.get('/health', async (req, res) => {
 router.use('/auth', require('./authRoutes'));
 router.use('/profile', require('./profileRoutes'));
 router.use('/books', require('./bookRoutes'));
+router.get('/covers/:key', require('../controllers/coverController').sendCover);
 router.use('/library', require('./libraryRoutes'));
 router.use('/admin', require('./adminRoutes'));
 router.use('/reviews', require('./reviewRoutes'));

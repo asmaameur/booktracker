@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/TextLayer.css';
 import {
   ArrowLeft,
+  Bookmark,
+  BookmarkCheck,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
@@ -11,17 +13,23 @@ import {
   CloudUpload,
   Eye,
   FileX,
+  Palette,
   Save,
+  Search,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import BookFinder from '../../components/books/BookFinder';
+import BookmarksDialog from '../../components/books/BookmarksDialog';
+import { ConfirmDialog } from '../../components/ui/Modal';
 import { ThemeToggle } from '../../components/layout/Brand';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '../../components/ui/States';
 import { booksApi, libraryApi } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/misc';
+import { findMatches, usePdfSearch } from '../../hooks/usePdfSearch';
 import { formatRelative } from '../../utils/format';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
@@ -31,37 +39,49 @@ const DEFAULT_ZOOM = 2;
 const MAX_PAGE_WIDTH = 860;
 const AUTOSAVE_DELAY_MS = 1200;
 
-// Downloads the PDF through the API (which checks the login) and exposes it
-// as a local blob URL for PDF.js.
-function usePdfFile(bookId, enabled) {
-  const [state, setState] = useState({ status: 'idle', progress: 0, url: null, error: null });
-  const [attempt, setAttempt] = useState(0);
+// Decoders and fonts that PDF.js loads when a book needs them (vite.config.js).
+const pdfAssets = (folder) => new URL(`${import.meta.env.BASE_URL}pdfjs/${folder}/`, window.location.href).href;
 
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const controller = new AbortController();
-    let objectUrl = null;
-    setState({ status: 'loading', progress: 0, url: null, error: null });
-    booksApi
-      .pdf(bookId, {
-        signal: controller.signal,
-        onProgress: (progress) => setState((s) => ({ ...s, progress })),
-      })
-      .then((data) => {
-        objectUrl = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
-        setState({ status: 'ready', progress: 1, url: objectUrl, error: null });
-      })
-      .catch((error) => {
-        if (error.name !== 'AbortError') setState({ status: 'error', progress: 0, url: null, error });
-      });
-    return () => {
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [bookId, enabled, attempt]);
+// Only the parts of the file that a page needs are downloaded.
+const PDF_OPTIONS = {
+  disableAutoFetch: true,
+  disableStream: true,
+  rangeChunkSize: 256 * 1024,
+  wasmUrl: pdfAssets('wasm'),
+  standardFontDataUrl: pdfAssets('standard_fonts'),
+  cMapUrl: pdfAssets('cmaps'),
+};
 
-  return { ...state, retry: () => setAttempt((n) => n + 1) };
+const PAGE_COLOURS = [
+  { value: 'white', label: 'White' },
+  { value: 'sepia', label: 'Sepia' },
+  { value: 'night', label: 'Night' },
+];
+const PAGE_COLOUR_KEY = 'booktracker.pageColour';
+
+// The colour of the book's pages, remembered on this device.
+function usePageColour() {
+  const [colour, setColour] = useState(() => {
+    try {
+      const saved = localStorage.getItem(PAGE_COLOUR_KEY);
+      return PAGE_COLOURS.find((c) => c.value === saved) ?? PAGE_COLOURS[0];
+    } catch {
+      return PAGE_COLOURS[0];
+    }
+  });
+  const next = PAGE_COLOURS[(PAGE_COLOURS.indexOf(colour) + 1) % PAGE_COLOURS.length];
+  const change = () => {
+    setColour(next);
+    try {
+      localStorage.setItem(PAGE_COLOUR_KEY, next.value);
+    } catch {
+      // Storage can be unavailable (private browsing).
+    }
+  };
+  return { colour, next, change };
 }
+
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 function useElementWidth(ref) {
   const [width, setWidth] = useState(0);
@@ -144,7 +164,12 @@ export default function ReaderPage({ mode = 'reader' }) {
   useDocumentTitle(book ? `Reading ${book.title}` : 'Reader');
 
   // 2. The PDF itself.
-  const pdf = usePdfFile(bookId, Boolean(book?.hasPdf));
+  const [attempt, setAttempt] = useState(0);
+  // A new object makes PDF.js load the book again (after an error).
+  const pdfSource = useMemo(() => booksApi.pdfSource(bookId), [bookId, attempt]);
+  const [pdf, setPdf] = useState(null);
+  const [pageError, setPageError] = useState(false);
+  const retriedRef = useRef(false);
 
   // 3. Position, zoom and saving.
   const [numPages, setNumPages] = useState(null);
@@ -152,7 +177,25 @@ export default function ReaderPage({ mode = 'reader' }) {
   const [pageInput, setPageInput] = useState('1');
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM);
   const [documentError, setDocumentError] = useState(null);
+  const { colour, next: nextColour, change: changeColour } = usePageColour();
+  const finder = usePdfSearch(pdf);
+  const [showFinder, setShowFinder] = useState(false);
   const [save, setSave] = useState({ status: 'idle' });
+
+  // Someone who skipped ahead to the last page may not have finished the
+  // book, so they are asked before it is marked as Read.
+  const [askFinished, setAskFinished] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const skippedRef = useRef(false);
+  const askedRef = useRef(false);
+
+  // Bookmarks load on their own: the book opens even if they cannot.
+  const bookmarks = useApi(
+    async (signal) => (isPreview ? [] : (await libraryApi.bookmarks(id, signal)).bookmarks),
+    [id, isPreview]
+  );
+  const [showBookmarks, setShowBookmarks] = useState(false);
+  const noteDrafts = useRef(new Map());
 
   const pageRef = useRef(page);
   const numPagesRef = useRef(numPages);
@@ -172,25 +215,87 @@ export default function ReaderPage({ mode = 'reader' }) {
     setPageInput(String(page));
   }, [page]);
 
-  const onDocumentLoad = ({ numPages: total }) => {
+  const onDocumentLoad = (loaded) => {
+    const total = loaded.numPages;
+    setPdf(loaded);
+    setDocumentError(null);
+    retriedRef.current = false;
+    // Loaded again after an error: stay on the same page.
+    if (numPagesRef.current === total) return;
     const saved = meta.data?.progress?.currentPage || 0;
     const start = Math.min(Math.max(1, saved), total);
     statusRef.current = meta.data?.progress?.readingStatus ?? null;
     savedPageRef.current = saved > 0 ? start : null;
-    setDocumentError(null);
+    // Left on the last page without finishing: ask again rather than assume.
+    if (saved > 0 && start === total && statusRef.current !== 'read') skippedRef.current = true;
     setNumPages(total);
     setPage(start);
     if (saved > 1) setSave({ status: 'resumed', page: start });
   };
 
+  // PDF.js does not say why a file could not be fetched, so the API is asked.
+  // If the file can be fetched after all, it is loaded again, once.
+  const onDocumentError = async (failure) => {
+    setPdf(null);
+    if (failure?.name === 'InvalidPDFException' || failure?.name === 'PasswordException') {
+      setDocumentError({ damaged: true });
+      return;
+    }
+    try {
+      await booksApi.checkPdf(bookId);
+      if (retriedRef.current) {
+        setDocumentError(new Error('The PDF stopped loading. Please try again in a moment.'));
+      } else {
+        retriedRef.current = true;
+        setAttempt((n) => n + 1);
+      }
+    } catch (error) {
+      setDocumentError(error);
+    }
+  };
+
+  const reloadPdf = () => {
+    retriedRef.current = false;
+    setPdf(null);
+    setDocumentError(null);
+    setPageError(false);
+    setAttempt((n) => n + 1);
+  };
+
+  // Loads the next page ahead, so turning to it is immediate.
+  const loadNextPage = () => {
+    if (pdf && page < pdf.numPages) {
+      pdf
+        .getPage(page + 1)
+        .then((nextPage) => nextPage.getOperatorList())
+        .catch(() => {});
+    }
+  };
+
+  // Marks the words that were searched for on the page.
+  const highlight = useCallback(
+    ({ str }) => {
+      let html = '';
+      let from = 0;
+      for (const { start, end } of findMatches(str, finder.query)) {
+        html += `${escapeHtml(str.slice(from, start))}<mark>${escapeHtml(str.slice(start, end))}</mark>`;
+        from = end;
+      }
+      return html + escapeHtml(str.slice(from));
+    },
+    [finder.query]
+  );
+
   const persist = useCallback(
     async (targetPage, { manual = false } = {}) => {
       if (isPreview || !numPagesRef.current) return;
       setSave({ status: 'saving' });
+      const skippedToEnd = skippedRef.current && targetPage === numPagesRef.current;
       try {
         const { progress } = await libraryApi.saveProgress(bookId, {
           currentPage: targetPage,
           totalPages: numPagesRef.current,
+          finished: !skippedToEnd,
         });
         savedPageRef.current = progress.currentPage;
         setSave({ status: pageRef.current === progress.currentPage ? 'saved' : 'pending', at: progress.updatedAt });
@@ -199,6 +304,11 @@ export default function ReaderPage({ mode = 'reader' }) {
           toast.success('You reached the last page. The book is now marked as Read.', 'Finished!');
         }
         statusRef.current = progress.readingStatus;
+        const stillThere = pageRef.current === targetPage;
+        if (skippedToEnd && stillThere && progress.readingStatus !== 'read' && (manual || !askedRef.current)) {
+          askedRef.current = true;
+          setAskFinished(true);
+        }
       } catch (error) {
         setSave({ status: 'error', error });
         if (manual) toast.error(error.message);
@@ -206,6 +316,20 @@ export default function ReaderPage({ mode = 'reader' }) {
     },
     [bookId, isPreview, toast]
   );
+
+  const markFinished = async () => {
+    setFinishing(true);
+    try {
+      const { entry } = await libraryApi.updateStatus(bookId, 'read');
+      statusRef.current = entry.readingStatus;
+      setAskFinished(false);
+      toast.success('The book is now marked as Read.', 'Finished!');
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setFinishing(false);
+    }
+  };
 
   // Automatic saving, shortly after the reader stops turning pages.
   useEffect(() => {
@@ -223,7 +347,15 @@ export default function ReaderPage({ mode = 'reader' }) {
       if (!numPagesRef.current || current === savedPageRef.current) return;
       savedPageRef.current = current;
       libraryApi
-        .saveProgress(bookId, { currentPage: current, totalPages: numPagesRef.current }, { keepalive: true })
+        .saveProgress(
+          bookId,
+          {
+            currentPage: current,
+            totalPages: numPagesRef.current,
+            finished: !(skippedRef.current && current === numPagesRef.current),
+          },
+          { keepalive: true }
+        )
         .catch(() => {});
     };
     const onVisibility = () => document.visibilityState === 'hidden' && flush();
@@ -248,13 +380,23 @@ export default function ReaderPage({ mode = 'reader' }) {
 
   const goTo = useCallback((target) => {
     const total = numPagesRef.current || 1;
-    setPage(Math.min(Math.max(1, target), total));
+    const next = Math.min(Math.max(1, target), total);
+    if (next > pageRef.current + 1) skippedRef.current = true;
+    if (next < total) askedRef.current = false;
+    setPage(next);
   }, []);
 
-  // Keyboard: arrows and Page Up/Down turn pages, + and - zoom.
+  // Keyboard: arrows and Page Up/Down turn pages, + and - zoom, Ctrl+F searches
+  // the whole book (the browser's own search only sees the current page).
   useEffect(() => {
     const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && pdf && !document.querySelector('dialog[open]')) {
+        event.preventDefault();
+        setShowFinder(true);
+        return;
+      }
       if (event.target.closest('input, select, textarea, [contenteditable]') || event.metaKey || event.ctrlKey) return;
+      if (document.querySelector('dialog[open]')) return;
       if (event.key === 'ArrowRight' || event.key === 'PageDown') goTo(pageRef.current + 1);
       else if (event.key === 'ArrowLeft' || event.key === 'PageUp') goTo(pageRef.current - 1);
       else if (event.key === '+' || event.key === '=') setZoomIndex((z) => Math.min(z + 1, ZOOM_STEPS.length - 1));
@@ -264,11 +406,12 @@ export default function ReaderPage({ mode = 'reader' }) {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [goTo]);
+  }, [goTo, pdf]);
 
   // Turning the page brings the reader back to its top.
   useEffect(() => {
     stageRef.current?.scrollTo({ top: 0 });
+    setPageError(false);
   }, [page]);
 
   const submitPageInput = (event) => {
@@ -303,45 +446,46 @@ export default function ReaderPage({ mode = 'reader' }) {
         </Button>
       </EmptyState>
     );
-  } else if (pdf.status === 'error') {
-    stageContent = <ErrorState title="The PDF could not be loaded" error={pdf.error} onRetry={pdf.retry} />;
-  } else if (pdf.status !== 'ready') {
-    const loaded = Math.round(pdf.progress * 100);
-    stageContent = (
-      <div className="reader-loading" role="status">
-        <Spinner large />
-        <p>Fetching “{book.title}”…</p>
-        <div className="meter__track reader-loading__track" aria-hidden="true">
-          <div className="meter__fill" style={{ width: `${loaded}%` }} />
-        </div>
-        <span className="muted tabular">{loaded}%</span>
-      </div>
-    );
   } else if (documentError) {
-    stageContent = (
+    stageContent = documentError.damaged ? (
       <ErrorState
         title="This PDF could not be opened"
         message="The file seems to be damaged or is not a valid PDF."
-        onRetry={() => {
-          setDocumentError(null);
-          pdf.retry();
-        }}
+        onRetry={reloadPdf}
+      />
+    ) : (
+      <ErrorState title="The PDF could not be loaded" error={documentError} onRetry={reloadPdf} />
+    );
+  } else if (pageError) {
+    stageContent = (
+      <ErrorState
+        title={`Page ${page} could not be loaded`}
+        message="Check your connection and try again. Your place is safe."
+        onRetry={reloadPdf}
       />
     );
   } else {
     stageContent = (
       <Document
-        file={pdf.url}
+        key={attempt}
+        file={pdfSource}
+        options={PDF_OPTIONS}
         onLoadSuccess={onDocumentLoad}
-        onLoadError={(error) => setDocumentError(error)}
-        loading={<LoadingState label="Preparing pages…" />}
-        className="reader-document"
+        onLoadError={onDocumentError}
+        error={null}
+        loading={<LoadingState label={`Opening “${book.title}”…`} />}
+        className={`reader-document reader-document--${colour.value}`}
       >
         {numPages && (
           <Page
             pageNumber={page}
             width={pageWidth}
             renderAnnotationLayer={false}
+            customTextRenderer={finder.query ? highlight : undefined}
+            onLoadError={() => setPageError(true)}
+            onRenderError={() => setPageError(true)}
+            onRenderSuccess={loadNextPage}
+            error={null}
             className="reader-page"
             loading={<div className="reader-page__placeholder" style={{ width: pageWidth, height: pageWidth * 1.41 }} />}
           />
@@ -350,7 +494,8 @@ export default function ReaderPage({ mode = 'reader' }) {
     );
   }
 
-  const ready = Boolean(numPages) && pdf.status === 'ready' && !documentError;
+  const ready = Boolean(numPages && pdf) && !documentError;
+  const isBookmarked = Boolean(bookmarks.data?.some((b) => b.page === page));
 
   return (
     <div className="reader">
@@ -397,7 +542,38 @@ export default function ReaderPage({ mode = 'reader' }) {
               <ZoomIn aria-hidden="true" />
             </button>
           </div>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setShowFinder(true)}
+            disabled={!ready}
+            aria-label="Search and contents"
+            title="Search and contents (Ctrl+F)"
+          >
+            <Search aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={changeColour}
+            aria-label={`Page colour: ${colour.label}. Change to ${nextColour.label}`}
+            title={`Page colour: ${colour.label}`}
+          >
+            <Palette aria-hidden="true" />
+          </button>
           <ThemeToggle />
+          {!isPreview && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setShowBookmarks(true)}
+              disabled={!ready || !bookmarks.data}
+              aria-label={isBookmarked ? 'Bookmarks and notes (this page is bookmarked)' : 'Bookmarks and notes'}
+              title="Bookmarks and notes"
+            >
+              {isBookmarked ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
+            </button>
+          )}
           {!isPreview && (
             <Button
               variant="secondary"
@@ -471,6 +647,47 @@ export default function ReaderPage({ mode = 'reader' }) {
           <SaveStatus save={save} isPreview={isPreview} onRetry={() => persist(page, { manual: true })} />
         </div>
       </footer>
+
+      {showFinder && pdf && (
+        <BookFinder
+          pdf={pdf}
+          page={page}
+          finder={finder}
+          onGoTo={(target) => {
+            goTo(target);
+            setShowFinder(false);
+          }}
+          onClose={() => setShowFinder(false)}
+        />
+      )}
+
+      {showBookmarks && (
+        <BookmarksDialog
+          bookId={bookId}
+          page={page}
+          bookmarks={bookmarks.data}
+          drafts={noteDrafts.current}
+          onChange={bookmarks.setData}
+          onGoTo={(target) => {
+            goTo(target);
+            setShowBookmarks(false);
+          }}
+          onClose={() => setShowBookmarks(false)}
+        />
+      )}
+
+      <ConfirmDialog
+        open={askFinished}
+        title="Did you finish this book?"
+        confirmLabel="Yes, mark as Read"
+        cancelLabel="Not yet"
+        tone="primary"
+        loading={finishing}
+        onConfirm={markFinished}
+        onCancel={() => setAskFinished(false)}
+      >
+        You skipped ahead to the last page. If you have not finished “{book?.title}”, it stays on your Reading shelf.
+      </ConfirmDialog>
     </div>
   );
 }

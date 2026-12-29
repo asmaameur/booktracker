@@ -42,7 +42,7 @@ React 18 · Vite 7 · React Router 6 · React-PDF 10 (PDF.js) · Lucide icons ·
 | Reader | `/app`                      | Dashboard: continue reading, shelf counts, new books |
 |        | `/app/catalogue`            | Search, filter by genre, sort, add to library    |
 |        | `/app/books/:id`            | Book details, reading status, progress              |
-|        | `/app/library`              | My Library with To Read / Reading / Read tabs       |
+|        | `/app/library`              | My Library: status tabs, search and sorting         |
 |        | `/app/read/:id`             | PDF reader                                          |
 |        | `/app/profile`              | Profile                                             |
 | Admin  | `/admin`                    | Dashboard with catalogue and reader statistics      |
@@ -93,7 +93,8 @@ It is applied by a small script in `index.html` before the page draws, so it nev
 ### PDF reader
 
 **Loading the book.**
-- The PDF is downloaded through `GET /api/books/:id/pdf`, with a progress bar, and rendered with PDF.js.
+- PDF.js asks `GET /api/books/:id/pdf` only for the parts of the file a page needs, and the next page is loaded ahead.
+- `vite.config.js` serves PDF.js's image decoders and fonts from `/pdfjs`; scanned books need them.
 - PDF.js is only loaded when the reader opens, so other pages stay light.
 - A missing PDF, an unreachable link or a damaged file each get their own message.
 
@@ -101,8 +102,24 @@ It is applied by a small script in `index.html` before the page draws, so it nev
 - The page opens where the reader stopped.
 - The page number is saved about a second after the reader stops turning pages, again when they leave the page or close the tab, and with the "Save progress" button.
 
+**Finishing.**
+- Turning pages to the end marks the book as Read. A reader who skipped ahead is asked first.
+
+**Bookmarks and notes.**
+- The bookmark button opens `components/books/BookmarksDialog.jsx`: one bookmark per page, with an optional note, and a list to jump between them.
+
+**Search and contents.**
+- The search button (or Ctrl+F) opens `components/books/BookFinder.jsx`. It searches the whole book, ignoring case and accents (`hooks/usePdfSearch.js`), and lists the table of contents when the PDF has one. Scans without text cannot be searched.
+
+**Page colour.**
+- The palette button switches the pages between white, sepia and night. The choice is kept on the device (`booktracker.pageColour`).
+
 **Controls.**
 - Arrow keys or Page Up/Down turn pages, and `+` / `-` zoom.
+
+### Books without a PDF
+
+Readers can type in the page they are on (`components/books/PageTracker.jsx`), from the book's page or with "Update page" in My Library. The total number of pages is optional; reaching it marks the book as Read.
 
 ### Responsive layout
 

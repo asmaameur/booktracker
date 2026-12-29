@@ -1,6 +1,6 @@
 // One function per backend endpoint. See backend/API.md for the request and
 // response formats.
-import { request, requestFile, uploadFile } from './client';
+import { buildUrl, checkFile, getAuthToken, request, uploadFile } from './client';
 
 export const authApi = {
   register: (data) => request('/auth/register', { method: 'POST', body: data }),
@@ -26,7 +26,12 @@ export const booksApi = {
   update: (id, data) => request(`/books/${id}`, { method: 'PUT', body: data }),
   remove: (id, { force = false } = {}) =>
     request(`/books/${id}`, { method: 'DELETE', query: force ? { force: 'true' } : undefined }),
-  pdf: (id, options) => requestFile(`/books/${id}/pdf`, options),
+  // For PDF.js, which loads the file itself, in parts.
+  pdfSource: (id) => ({
+    url: buildUrl(`/books/${id}/pdf`),
+    httpHeaders: { Authorization: `Bearer ${getAuthToken()}` },
+  }),
+  checkPdf: (id) => checkFile(`/books/${id}/pdf`),
   similar: (id, signal) => request(`/books/${id}/similar`, { signal }),
 };
 
@@ -40,6 +45,10 @@ export const libraryApi = {
   getProgress: (bookId, signal) => request(`/library/${bookId}/progress`, { signal }),
   saveProgress: (bookId, data, { keepalive } = {}) =>
     request(`/library/${bookId}/progress`, { method: 'PUT', body: data, keepalive }),
+  bookmarks: (bookId, signal) => request(`/library/${bookId}/bookmarks`, { signal }),
+  saveBookmark: (bookId, page, note) =>
+    request(`/library/${bookId}/bookmarks/${page}`, { method: 'PUT', body: { note } }),
+  deleteBookmark: (bookId, page) => request(`/library/${bookId}/bookmarks/${page}`, { method: 'DELETE' }),
 };
 
 export const adminApi = {

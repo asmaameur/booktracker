@@ -939,6 +939,31 @@
   max-width: none;
 }
 
+/* Page colours: filters on the drawn page only, not on search marks. */
+.reader-document--sepia .reader-page {
+  background: #f4e8d0;
+}
+
+.reader-document--sepia canvas {
+  filter: sepia(0.45) brightness(0.96);
+}
+
+.reader-document--night .reader-page {
+  background: #1a1a1a;
+}
+
+.reader-document--night canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+.reader-page .textLayer mark {
+  margin: 0;
+  padding: 0;
+  border-radius: 2px;
+  background: rgb(255 196 0 / 45%);
+  color: transparent;
+}
+
 .reader-page__placeholder {
   max-width: 100%;
   background: #fff;
@@ -1076,9 +1101,10 @@
   }
 }
 
-@media (max-width: 380px) {
-  .reader-bar .theme-toggle {
-    display: none;
+@media (max-width: 520px) {
+  .reader-bar .theme-toggle,
+  .reader-bar .reader-bar__save {
+    display: none; /* the page is saved automatically */
   }
 }
 

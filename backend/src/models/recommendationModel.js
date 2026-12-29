@@ -1,84 +1,80 @@
 const { pool } = require('../config/db');
 const { BOOK_SELECT, toBook } = require('./bookModel');
+const { recommend } = require('../services/recommender');
 
-// Scores every catalogue book for one reader, using only what is stored:
-//   - favourite genres (+10): the strongest signal, chosen by the reader;
-//   - reading history: genres of books on their shelves (+1 to read, +2
-//     reading/read, capped at +6);
-//   - their own ratings: each review moves its genre by (rating - 3) x 1.5,
-//     so 5 stars pulls a genre up and 1 star pushes it down (capped at ±6);
-//   - other readers' average rating (up to +3) breaks ties.
-// Books the reader has already read, is reading or has reviewed come last, and
-// books already waiting on their To Read shelf come just before them, so they
-// are only suggested when nothing else is left.
-const RECOMMENDATIONS_SQL = `
-  WITH prefs AS (
-    SELECT genre_id FROM user_genre_preferences WHERE user_id = $1
-  ),
-  history AS (
-    SELECT b.genre_id,
-           SUM(CASE ub.reading_status WHEN 'to_read' THEN 1 ELSE 2 END)::int AS weight
-    FROM user_books ub JOIN books b ON b.id = ub.book_id
-    WHERE ub.user_id = $1
-    GROUP BY b.genre_id
-  ),
-  rated AS (
-    SELECT b.genre_id, SUM(rv.rating - 3)::int AS weight
-    FROM reviews rv JOIN books b ON b.id = rv.book_id
-    WHERE rv.user_id = $1
-    GROUP BY b.genre_id
-  ),
-  seen AS (
-    SELECT book_id, MAX(level) AS level FROM (
-      SELECT book_id, CASE reading_status WHEN 'to_read' THEN 1 ELSE 2 END AS level
-      FROM user_books WHERE user_id = $1
-      UNION ALL
-      SELECT book_id, 2 FROM reviews WHERE user_id = $1
-    ) s GROUP BY book_id
-  ),
-  catalogue AS (${BOOK_SELECT}),
-  scored AS (
-    SELECT c.*,
-           (c.genre_id IN (SELECT genre_id FROM prefs)) AS preferred,
-           COALESCE(h.weight, 0) AS history_weight,
-           COALESCE(rt.weight, 0) AS rated_weight,
-           COALESCE(s.level, 0) AS seen_level,
-           (CASE WHEN c.genre_id IN (SELECT genre_id FROM prefs) THEN 10 ELSE 0 END)
-             + LEAST(COALESCE(h.weight, 0), 6)
-             + GREATEST(LEAST(COALESCE(rt.weight, 0) * 1.5, 6), -6)
-             + COALESCE(c.rating_average, 0) * 0.6 AS score
-    FROM catalogue c
-    LEFT JOIN history h ON h.genre_id = c.genre_id
-    LEFT JOIN rated rt ON rt.genre_id = c.genre_id
-    LEFT JOIN seen s ON s.book_id = c.id
-  )
-  SELECT * FROM scored
-  ORDER BY seen_level ASC, score DESC, rating_count DESC, created_at DESC, id DESC
-  LIMIT $2`;
+// A reader's link to each book: its place on their shelves and their rating.
+// One row per reader and book, whether they shelved it, reviewed it or both.
+const ACTIVITY_SQL = `
+  SELECT COALESCE(ub.user_id, rv.user_id) AS user_id, COALESCE(ub.book_id, rv.book_id) AS book_id,
+         ub.reading_status AS status, rv.rating
+  FROM user_books ub
+  FULL JOIN reviews rv ON rv.user_id = ub.user_id AND rv.book_id = ub.book_id`;
 
-function reasonFor(row) {
-  if (row.preferred) return `Because you like ${row.genre}`;
-  if (row.rated_weight > 0) return `You rated ${row.genre} books highly`;
-  if (row.history_weight > 0) return `Similar to books in your library`;
-  if (row.rating_average != null && row.rating_average >= 4) return 'Highly rated by readers';
-  return 'New to discover';
-}
-
+// Recommendations for one reader; services/recommender.js explains the scoring.
 async function forUser(userId, limit, db = pool) {
-  const { rows } = await db.query(RECOMMENDATIONS_SQL, [userId, limit]);
-  return rows.map((row) => ({
-    ...toBook(row),
-    recommendation: {
-      reason: reasonFor(row),
-      matchesPreferences: row.preferred,
-      alreadyInLibrary: row.seen_level > 0,
-    },
+  const [books, activity, favourites] = await Promise.all([
+    db.query(
+      `SELECT b.id, b.title, b.author, b.genre_id, g.name AS genre, b.pdf_url IS NOT NULL AS has_pdf,
+              r.rating_average, r.rating_count, u.reader_count, CURRENT_DATE AS today
+       FROM books b
+       JOIN genres g ON g.id = b.genre_id
+       LEFT JOIN LATERAL (
+         SELECT AVG(rating)::float8 AS rating_average, COUNT(*)::int AS rating_count FROM reviews WHERE book_id = b.id
+       ) r ON TRUE
+       LEFT JOIN LATERAL (SELECT COUNT(*)::int AS reader_count FROM user_books WHERE book_id = b.id) u ON TRUE
+       ORDER BY b.id`
+    ),
+    // Everyone else's activity only matters if they share a book with this reader.
+    db.query(
+      `WITH activity AS (${ACTIVITY_SQL}),
+            mine AS (SELECT book_id FROM activity WHERE user_id = $1)
+       SELECT * FROM activity
+       WHERE user_id IN (SELECT user_id FROM activity WHERE book_id IN (SELECT book_id FROM mine))`,
+      [userId]
+    ),
+    db.query('SELECT genre_id FROM user_genre_preferences WHERE user_id = $1', [userId]),
+  ]);
+
+  const entries = activity.rows.map((row) => ({
+    userId: row.user_id,
+    bookId: row.book_id,
+    status: row.status,
+    rating: row.rating,
   }));
+  const picks = recommend({
+    userId,
+    books: books.rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      author: row.author,
+      genreId: row.genre_id,
+      genre: row.genre,
+      hasPdf: row.has_pdf,
+      ratingAverage: row.rating_average,
+      ratingCount: row.rating_count,
+      readerCount: row.reader_count,
+    })),
+    mine: entries.filter((entry) => entry.userId === userId),
+    others: entries.filter((entry) => entry.userId !== userId),
+    favouriteGenreIds: favourites.rows.map((row) => row.genre_id),
+    limit,
+    day: books.rows[0]?.today,
+  });
+
+  const { rows } = await db.query(`${BOOK_SELECT} WHERE b.id = ANY($1::int[])`, [picks.map((pick) => pick.id)]);
+  const details = new Map(rows.map((row) => [row.id, toBook(row)]));
+  return picks
+    .filter((pick) => details.has(pick.id))
+    .map(({ id, reason, matchesPreferences }) => ({
+      ...details.get(id),
+      recommendation: { reason, matchesPreferences },
+    }));
 }
 
 // "Readers also liked" for one book: books rated 4 or 5 stars by the readers
 // who rated this one 4 or 5 stars, most shared fans first. When there are not
-// enough, books of the same genre fill the list (best rated first).
+// enough, books by the same author and then of the same genre fill the list
+// (best rated first).
 const ALSO_LIKED_SQL = `
   WITH fans AS (
     SELECT user_id FROM reviews WHERE book_id = $1 AND rating >= 4
@@ -89,13 +85,14 @@ const ALSO_LIKED_SQL = `
     WHERE rv.book_id <> $1 AND rv.rating >= 4
     GROUP BY rv.book_id
   ),
-  this_book AS (SELECT genre_id FROM books WHERE id = $1),
+  this_book AS (SELECT genre_id, LOWER(TRIM(author)) AS author FROM books WHERE id = $1),
   catalogue AS (${BOOK_SELECT})
-  SELECT c.*, COALESCE(l.shared_fans, 0) AS shared_fans
+  SELECT c.*, COALESCE(l.shared_fans, 0) AS shared_fans, LOWER(TRIM(c.author)) = t.author AS same_author
   FROM catalogue c
+  CROSS JOIN this_book t
   LEFT JOIN liked l ON l.book_id = c.id
-  WHERE c.id <> $1 AND (l.shared_fans IS NOT NULL OR c.genre_id = (SELECT genre_id FROM this_book))
-  ORDER BY shared_fans DESC, rating_average DESC NULLS LAST, rating_count DESC, created_at DESC, id DESC
+  WHERE c.id <> $1 AND (l.shared_fans IS NOT NULL OR c.genre_id = t.genre_id OR LOWER(TRIM(c.author)) = t.author)
+  ORDER BY shared_fans DESC, same_author DESC, rating_average DESC NULLS LAST, rating_count DESC, created_at DESC, id DESC
   LIMIT $2`;
 
 async function alsoLiked(bookId, limit, db = pool) {
@@ -107,7 +104,9 @@ async function alsoLiked(bookId, limit, db = pool) {
       reason:
         row.shared_fans > 0
           ? `${row.shared_fans} reader${row.shared_fans === 1 ? '' : 's'} who liked this also liked it`
-          : `Also ${row.genre}`,
+          : row.same_author
+            ? `Also by ${row.author}`
+            : `Also ${row.genre}`,
     },
   }));
 }

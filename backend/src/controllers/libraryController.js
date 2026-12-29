@@ -1,7 +1,9 @@
+const { withTransaction } = require('../config/db');
 const HttpError = require('../utils/HttpError');
 const { parseId } = require('../middleware/validate');
 const bookModel = require('../models/bookModel');
 const userBookModel = require('../models/userBookModel');
+const bookmarkModel = require('../models/bookmarkModel');
 const statsModel = require('../models/statsModel');
 const { toProgress } = require('../views/libraryView');
 
@@ -13,6 +15,9 @@ async function assertBookExists(bookId) {
     throw new HttpError(404, 'This book does not exist or has been removed.', { code: 'BOOK_NOT_FOUND' });
   }
 }
+
+// A longer jump than this in one save is someone skipping ahead, not reading.
+const MAX_PAGES_PER_SAVE = 500;
 
 function notInLibrary() {
   return new HttpError(404, 'This book is not in your library.', { code: 'NOT_IN_LIBRARY' });
@@ -73,11 +78,23 @@ async function getProgress(req, res) {
 async function saveProgress(req, res) {
   const bookId = parseId(req.params.bookId, 'book id');
   await assertBookExists(bookId);
-  const before = await userBookModel.findForUser(req.user.id, bookId);
 
   let entry;
   try {
-    entry = await userBookModel.saveProgress(req.user.id, bookId, req.validated);
+    entry = await withTransaction(async (client) => {
+      const before = await userBookModel.lockPosition(req.user.id, bookId, client);
+      const saved = await userBookModel.saveProgress(req.user.id, bookId, req.validated, client);
+
+      // Only pages the reader had not reached before count towards today's
+      // reading (for "pages this week"): going back and rereading adds nothing.
+      const advanced = saved.currentPage - before.currentPage;
+      const newPages = saved.currentPage - Math.max(before.currentPage, before.furthestPage);
+      const counted = newPages > 0 && advanced <= MAX_PAGES_PER_SAVE;
+      if (counted) await userBookModel.setFurthestPage(req.user.id, bookId, saved.currentPage, client);
+      // Any move is a day of reading for the streak, even without new pages.
+      if (advanced !== 0) await statsModel.recordPages(req.user.id, counted ? newPages : 0, client);
+      return saved;
+    });
   } catch (err) {
     if (err.code === '23514') {
       throw new HttpError(400, 'Current page cannot be greater than the total number of pages.', {
@@ -87,11 +104,44 @@ async function saveProgress(req, res) {
     }
     throw err;
   }
-  // Pages moved forward count towards today's reading (for "pages this week").
-  // Jumping back, or a jump of more than 500 pages at once, is not counted.
-  const advanced = entry.currentPage - (before?.currentPage ?? 0);
-  if (advanced > 0 && advanced <= 500) await statsModel.recordPages(req.user.id, advanced);
   res.json({ progress: toProgress(bookId, entry), message: 'Progress saved.' });
 }
 
-module.exports = { listLibrary, addToLibrary, updateStatus, removeFromLibrary, getProgress, saveProgress };
+// GET /api/library/:bookId/bookmarks
+async function listBookmarks(req, res) {
+  const bookId = parseId(req.params.bookId, 'book id');
+  await assertBookExists(bookId);
+  res.json({ bookmarks: await bookmarkModel.listForBook(req.user.id, bookId) });
+}
+
+// PUT /api/library/:bookId/bookmarks/:page { note? }
+// Creates the bookmark, or replaces the note of the one already on that page.
+async function saveBookmark(req, res) {
+  const bookId = parseId(req.params.bookId, 'book id');
+  const page = parseId(req.params.page, 'page number');
+  await assertBookExists(bookId);
+  const bookmark = await bookmarkModel.save(req.user.id, bookId, page, req.validated.note);
+  res.json({ bookmark, message: `Page ${page} is bookmarked.` });
+}
+
+// DELETE /api/library/:bookId/bookmarks/:page
+async function deleteBookmark(req, res) {
+  const bookId = parseId(req.params.bookId, 'book id');
+  const page = parseId(req.params.page, 'page number');
+  if (!(await bookmarkModel.remove(req.user.id, bookId, page))) {
+    throw new HttpError(404, 'This page is not bookmarked.', { code: 'BOOKMARK_NOT_FOUND' });
+  }
+  res.json({ message: 'Bookmark removed.' });
+}
+
+module.exports = {
+  listLibrary,
+  addToLibrary,
+  updateStatus,
+  removeFromLibrary,
+  getProgress,
+  saveProgress,
+  listBookmarks,
+  saveBookmark,
+  deleteBookmark,
+};

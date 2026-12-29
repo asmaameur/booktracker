@@ -54,6 +54,9 @@ const env = {
 
   // Where uploaded covers and PDFs are stored (default: backend/uploads).
   uploadDir: process.env.UPLOAD_DIR || path.resolve(__dirname, '../../uploads'),
+
+  // Room for the server's copies of linked PDFs, in MB (0 turns them off).
+  pdfCacheMaxMb: readInteger('PDF_CACHE_MAX_MB', 2048),
 };
 
 // Only the API server needs these; database scripts can run without them.

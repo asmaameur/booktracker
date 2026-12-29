@@ -709,7 +709,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 400ms var(--ease);
+  transition: opacity 150ms var(--ease);
 }
 
 .cover--loaded .cover__img {
@@ -1229,6 +1229,13 @@
   display: grid;
   gap: var(--space-4);
   grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+
+/* Five tiles: keep them on one row on wide screens. */
+@media (min-width: 1160px) {
+  .stat-row--five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 .stat {

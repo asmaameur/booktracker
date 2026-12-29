@@ -68,8 +68,8 @@ export default function Recommendations({ limit = 6 }) {
           {data.books.length === 0 ? (
             <EmptyState
               icon={Sparkles}
-              title="No recommendations yet"
-              text="Books added by the librarian will appear here."
+              title="Nothing new to suggest"
+              text="Every book in the catalogue is already in your library. New ones will appear here."
               compact
             />
           ) : (
