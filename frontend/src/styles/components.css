@@ -709,7 +709,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 400ms var(--ease);
+  transition: opacity 150ms var(--ease);
 }
 
 .cover--loaded .cover__img {

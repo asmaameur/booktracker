@@ -36,10 +36,11 @@ Tokens last 1 day by default (`expiresAt` in the login response). Logging out is
 | 401 | `INVALID_CREDENTIALS` | Only from `/auth/login`: wrong email or password. Stay on the login page |
 | 403 | `EMAIL_NOT_VERIFIED` | Offer to resend the verification email |
 | 403 | `FORBIDDEN`, `CANNOT_DELETE_ADMIN` | The role is not allowed to do this |
-| 404 | `NOT_FOUND`, `BOOK_NOT_FOUND`, `NOT_IN_LIBRARY`, `PDF_MISSING`, `USER_NOT_FOUND`, `REVIEW_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | The item does not exist |
+| 404 | `NOT_FOUND`, `BOOK_NOT_FOUND`, `COVER_NOT_FOUND`, `NOT_IN_LIBRARY`, `PDF_MISSING`, `USER_NOT_FOUND`, `REVIEW_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | The item does not exist |
 | 409 | `EMAIL_TAKEN`, `ALREADY_IN_LIBRARY`, `BOOK_IN_LIBRARIES`, `DUPLICATE`, `CONFLICT` | Conflicts with existing data |
 | 413 | `FILE_TOO_LARGE`, `PAYLOAD_TOO_LARGE` | The uploaded file or the request body is over the limit |
 | 429 | `RATE_LIMITED` | Too many attempts on `/auth`; wait and retry |
+| 416 | `INVALID_RANGE` | The requested part of the PDF does not exist |
 | 502 | `PDF_UNAVAILABLE`, `PDF_INVALID`, `PDF_TOO_LARGE` | The book's PDF could not be loaded from its source |
 | 500 | `SERVER_ERROR` | Unexpected error; show a generic message |
 
@@ -55,6 +56,7 @@ Tokens last 1 day by default (`expiresAt` in the login response). Logging out is
   "genre": "Horror",
   "averageRating": 4.5, "ratingCount": 2,
   "coverImageUrl": "https://covers.openlibrary.org/b/isbn/9780141439846-L.jpg",
+  "coverPath": "/covers/5b1f…e0",
   "pdfUrl": "https://www.planetebook.com/free-ebooks/dracula.pdf",
   "hasPdf": true, "publicationYear": 1897, "createdAt": "…", "updatedAt": "…" }
 
@@ -296,17 +298,30 @@ Errors: 400 `INVALID_ID`, 404 `BOOK_NOT_FOUND`.
 
 ### `GET /books/:id/pdf` — *Any*
 
-Returns the PDF file itself (`Content-Type: application/pdf`). The API downloads it from the book's `pdfUrl` and passes it on, which avoids the browser's CORS restrictions on external PDF links. The `Authorization` header is required, so pass it to the PDF library. With React-PDF:
+Returns the PDF file itself (`Content-Type: application/pdf`). An uploaded PDF is read from disk. A linked one is passed on from the book's `pdfUrl`, which avoids the browser's CORS restrictions, and the server then keeps a copy so the next opening is fast. The `Authorization` header is required, so pass it to the PDF library. With React-PDF:
 
 ```jsx
 <Document file={{ url: `${API_URL}/books/${id}/pdf`, httpHeaders: { Authorization: `Bearer ${token}` } }} />
 ```
 
+The viewer can ask for parts of the file with a `Range` header (`Range: bytes=0-262143`), so a big book opens without being downloaded whole. The answer is then 206 with `Content-Range`. `Accept-Ranges: bytes` in a full answer says that parts are available; a few sources cannot send them until the copy exists.
+
 Errors (JSON):
 - 404 `PDF_MISSING`: the book has no PDF.
+- 416 `INVALID_RANGE`: the file has no such part.
 - 502 `PDF_UNAVAILABLE`: the source is unreachable or returned an error.
 - 502 `PDF_INVALID`: the link is not a PDF.
 - 502 `PDF_TOO_LARGE`: over 100 MB.
+
+### `GET /covers/:key` — *Public*
+
+The API's own copy of a cover that is linked from another website, kept because those sites can take seconds per image. Do not build this address yourself: books come with it as `coverPath`, relative to the API address. `coverPath` is null when the book has no cover or an uploaded one; use `coverImageUrl` then.
+
+```jsx
+<img src={book.coverPath ? `${API_URL}${book.coverPath}` : book.coverImageUrl} />
+```
+
+Until the copy exists, the answer is a 302 redirect to the original image. The address changes with the link, so browsers may keep the image for 30 days. 404 `COVER_NOT_FOUND`: no book has this cover.
 
 ### `POST /books` — *Admin*
 

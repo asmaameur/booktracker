@@ -9,6 +9,7 @@ BookTracker is a digital library web application. Readers browse a book catalogu
 - Browse and search the catalogue by title, author, or genre
 - Add books to a personal library with a status: To Read, Reading, or Read
 - Read PDFs in the built-in reader, with progress saved and resumed automatically
+- Search inside a book, jump through its table of contents, and read on white, sepia or night pages
 - Bookmark pages and write notes while reading, or type in your page for books without a PDF
 - Set a yearly reading goal, follow reading statistics and keep a daily reading streak
 - Filter the catalogue by genre, rate books from 1 to 5 stars and write reviews

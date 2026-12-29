@@ -64,7 +64,12 @@ The full list of endpoints, with request and response examples, is in [API.md](A
 | `npm run db:init`         | Creates the database (if missing) and all tables                |
 | `npm run db:seed`         | Adds the sample books (skips books that already exist)          |
 | `npm run db:create-admin` | Creates the admin from `.env`, or promotes an existing account  |
+| `npm run pdf:cache`       | Copies every linked PDF to this server ahead of time (optional) |
 | `npm test`                | Runs the API tests on a separate `booktracker_test` database    |
+
+Copies of linked PDFs are kept in `uploads/pdf-cache`, up to `PDF_CACHE_MAX_MB` (2048 by default, 0 turns them off). The ones opened longest ago are deleted first. Without `pdf:cache`, a book is copied the first time someone opens it.
+
+Covers linked from other websites are copied to `uploads/cover-cache` when the server starts, or when a new one is first shown.
 
 ## Project structure (MVC)
 

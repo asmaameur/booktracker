@@ -838,6 +838,64 @@
   margin-top: calc(var(--text-sm) * 1.5 + var(--space-2));
 }
 
+/* ---- Search and contents (PDF reader) ---- */
+
+.finder__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.finder__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.5em;
+  margin: var(--space-3) 0;
+  font-size: var(--text-sm);
+}
+
+.finder__heading {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.finder__list {
+  max-height: 48vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.finder__item {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.finder__item:hover,
+.finder__item[aria-current] strong {
+  color: var(--color-accent-text);
+}
+
+.finder__item mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: rgb(255 196 0 / 40%);
+  color: inherit;
+}
+
 /* ---- Bookmarks and notes (PDF reader) ---- */
 
 .bookmark-form {

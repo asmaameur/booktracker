@@ -93,7 +93,8 @@ It is applied by a small script in `index.html` before the page draws, so it nev
 ### PDF reader
 
 **Loading the book.**
-- The PDF is downloaded through `GET /api/books/:id/pdf`, with a progress bar, and rendered with PDF.js.
+- PDF.js asks `GET /api/books/:id/pdf` only for the parts of the file a page needs, and the next page is loaded ahead.
+- `vite.config.js` serves PDF.js's image decoders and fonts from `/pdfjs`; scanned books need them.
 - PDF.js is only loaded when the reader opens, so other pages stay light.
 - A missing PDF, an unreachable link or a damaged file each get their own message.
 
@@ -106,6 +107,12 @@ It is applied by a small script in `index.html` before the page draws, so it nev
 
 **Bookmarks and notes.**
 - The bookmark button opens `components/books/BookmarksDialog.jsx`: one bookmark per page, with an optional note, and a list to jump between them.
+
+**Search and contents.**
+- The search button (or Ctrl+F) opens `components/books/BookFinder.jsx`. It searches the whole book, ignoring case and accents (`hooks/usePdfSearch.js`), and lists the table of contents when the PDF has one. Scans without text cannot be searched.
+
+**Page colour.**
+- The palette button switches the pages between white, sepia and night. The choice is kept on the device (`booktracker.pageColour`).
 
 **Controls.**
 - Arrow keys or Page Up/Down turn pages, and `+` / `-` zoom.

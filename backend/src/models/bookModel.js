@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { coverPathFor } = require('../utils/covers');
 
 const SORT_ORDERS = {
   newest: 'b.created_at DESC, b.id DESC',
@@ -29,6 +30,7 @@ function toBook(row) {
     description: row.description,
     genre: row.genre ?? null,
     coverImageUrl: row.cover_image_url,
+    coverPath: coverPathFor(row.cover_image_url),
     pdfUrl: row.pdf_url,
     hasPdf: Boolean(row.pdf_url),
     publicationYear: row.publication_year,
@@ -129,6 +131,21 @@ async function existsWithTitleAndAuthor(title, author, db = pool) {
   return rows.length > 0;
 }
 
+async function findLinkedCovers(db = pool) {
+  const { rows } = await db.query('SELECT DISTINCT cover_image_url AS link FROM books WHERE cover_image_url IS NOT NULL');
+  return rows.map((row) => row.link).filter(coverPathFor);
+}
+
+// The cover link whose SHA-256 is `key` (see utils/covers.js), or null.
+async function findCoverByKey(key, db = pool) {
+  const { rows } = await db.query(
+    `SELECT cover_image_url AS link FROM books
+     WHERE encode(sha256(convert_to(cover_image_url, 'UTF8')), 'hex') = $1 LIMIT 1`,
+    [key]
+  );
+  return rows[0]?.link ?? null;
+}
+
 async function countAll(db = pool) {
   const { rows } = await db.query(
     `SELECT COUNT(*)::int AS total,
@@ -178,6 +195,8 @@ module.exports = {
   update,
   remove,
   existsWithTitleAndAuthor,
+  findLinkedCovers,
+  findCoverByKey,
   countAll,
   findRecent,
   findMostAdded,
