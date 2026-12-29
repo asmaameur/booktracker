@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { pipeline } = require('stream/promises');
 const env = require('../config/env');
 const { pool } = require('../config/db');
 
@@ -37,6 +38,11 @@ function ensureUploadFolders() {
   for (const { folder } of Object.values(KINDS)) {
     fs.mkdirSync(path.join(UPLOAD_ROOT, folder), { recursive: true });
   }
+  // Uploads cut short by a restart.
+  const pdfs = path.join(UPLOAD_ROOT, KINDS.pdf.folder);
+  for (const name of fs.readdirSync(pdfs)) {
+    if (name.endsWith('.part')) fs.rmSync(path.join(pdfs, name), { force: true });
+  }
 }
 
 // Identifies the file type from its first bytes, so a renamed file cannot
@@ -58,6 +64,29 @@ async function saveUpload(kind, buffer) {
   const folder = KINDS[kind].folder;
   await fs.promises.writeFile(path.join(UPLOAD_ROOT, folder, name), buffer, { flag: 'wx' });
   return `/uploads/${folder}/${name}`;
+}
+
+// Saves a PDF straight from the request to disk, so big files do not fill the
+// memory. The caller has checked Content-Length, which limits what arrives.
+// Returns the file's path, or null when it is not a PDF.
+async function receivePdf(req) {
+  const relative = `/uploads/${KINDS.pdf.folder}/${crypto.randomBytes(16).toString('hex')}.pdf`;
+  const target = path.join(UPLOAD_ROOT, relative.slice('/uploads/'.length));
+  const partial = `${target}.part`;
+  try {
+    await pipeline(req, fs.createWriteStream(partial, { flags: 'wx' }));
+    const file = await fs.promises.open(partial);
+    const { buffer, bytesRead } = await file.read(Buffer.alloc(16), 0, 16, 0).finally(() => file.close());
+    if (detectExtension(buffer.subarray(0, bytesRead)) !== 'pdf') {
+      await fs.promises.unlink(partial);
+      return null;
+    }
+    await fs.promises.rename(partial, target);
+    return relative;
+  } catch (err) {
+    await fs.promises.unlink(partial).catch(() => {});
+    throw err;
+  }
 }
 
 // The file on disk behind one of our upload URLs, or null for external links.
@@ -94,4 +123,4 @@ async function deleteUpload(url) {
   if (file) await fs.promises.unlink(file).catch(() => {});
 }
 
-module.exports = { deleteUpload, UPLOAD_ROOT, KINDS, ensureUploadFolders, detectExtension, saveUpload, localPathFor, removeUnusedUploads };
+module.exports = { deleteUpload, UPLOAD_ROOT, KINDS, ensureUploadFolders, detectExtension, saveUpload, receivePdf, localPathFor, removeUnusedUploads };

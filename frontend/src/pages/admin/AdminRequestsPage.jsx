@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookPlus, Eye, Inbox, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import SuggestionList from '../../components/books/SuggestionList';
 import Modal from '../../components/ui/Modal';
 import { TextAreaField } from '../../components/ui/FormFields';
 import { PageHeader } from '../../components/ui/Display';
@@ -11,6 +12,9 @@ import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/misc';
 import { REQUEST_STATUSES, formatShortDate, plural } from '../../utils/format';
+
+const SUGGESTIONS = 'suggestions';
+const TABS = [...Object.entries(REQUEST_STATUSES).map(([value, { label }]) => [value, label]), [SUGGESTIONS, 'Shared by readers']];
 
 const EMPTY_TEXT = {
   waiting: 'Books that readers ask for will appear here, the most wanted first.',
@@ -76,7 +80,9 @@ function DeclineDialog({ request, onDone, onClose }) {
 export default function AdminRequestsPage() {
   useDocumentTitle('Book requests');
   const [params, setParams] = useSearchParams();
-  const status = REQUEST_STATUSES[params.get('status')] ? params.get('status') : 'waiting';
+  const tab = TABS.some(([value]) => value === params.get('status')) ? params.get('status') : 'waiting';
+  // The suggestions load by themselves; the counts come with the requests.
+  const status = tab === SUGGESTIONS ? 'waiting' : tab;
   const [toDecline, setToDecline] = useState(null);
   const list = useApi((signal) => adminApi.requests(status, signal).then((data) => ({ ...data, status })), [status]);
   // While another tab loads, the previous tab's rows are not shown under it.
@@ -88,17 +94,17 @@ export default function AdminRequestsPage() {
       <PageHeader
         eyebrow="Administration"
         title="Book requests"
-        description="Books that readers would like to find in the catalogue. They are told when you add or decline one."
+        description="Books that readers would like to find in the catalogue, and their own books they want to share. They are told when you answer."
       />
 
       <div className="tabs" role="tablist" aria-label="Filter by answer">
-        {Object.entries(REQUEST_STATUSES).map(([value, { label }]) => (
+        {TABS.map(([value, label]) => (
           <button
             key={value}
             type="button"
             role="tab"
             className="tab"
-            aria-selected={status === value}
+            aria-selected={tab === value}
             onClick={() => setParams(value === 'waiting' ? {} : { status: value }, { replace: true })}
           >
             {label}
@@ -107,7 +113,9 @@ export default function AdminRequestsPage() {
         ))}
       </div>
 
-      {list.error && !data ? (
+      {tab === SUGGESTIONS ? (
+        <SuggestionList onAnswered={list.reload} />
+      ) : list.error && !data ? (
         <ErrorState title="The requests could not be loaded" error={list.error} onRetry={list.reload} />
       ) : !data ? (
         <LoadingState label="Fetching requests…" />

@@ -25,6 +25,11 @@ function decline(body) {
   return { errors, value };
 }
 
+function declineSuggestion(body) {
+  const { errors, value } = decline(body);
+  return { errors, value: { ...value, deleteBook: body.deleteBook === true } };
+}
+
 function listQuery(query) {
   const value = { status: text(query.status) || 'waiting' };
   const errors = {};
@@ -32,4 +37,4 @@ function listQuery(query) {
   return { errors, value };
 }
 
-module.exports = { bookRequest, decline, listQuery };
+module.exports = { bookRequest, decline, declineSuggestion, listQuery };

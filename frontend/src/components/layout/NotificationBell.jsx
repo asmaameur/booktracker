@@ -15,6 +15,8 @@ const POLL_MS = 20000;
 const PEEK_MS = 10000;
 const PEEK_COUNT = 3;
 
+const titleOf = ({ book, type }) => book?.title ?? (type === 'suggestion_declined' ? 'Your suggestion' : 'Book request');
+
 // Readers are notified of new books and answers to their requests; admins of
 // new ratings and requests. Clicking a notification opens the book in the
 // reader's or the admin's section, or the requests when it is not about a book.
@@ -148,7 +150,9 @@ export default function NotificationBell({ variant = 'user' }) {
         })
         .catch(() => {});
     }
-    if (notification.book) navigate(`${base}/books/${notification.book.id}`);
+    if (notification.type === 'new_suggestion') navigate('/admin/requests?status=suggestions');
+    else if (notification.type === 'suggestion_declined' && !notification.book) navigate('/app/library');
+    else if (notification.book) navigate(`${base}/books/${notification.book.id}`);
     else navigate(`${base}/requests`);
   };
 
@@ -238,7 +242,7 @@ export default function NotificationBell({ variant = 'user' }) {
                     {notification.book ? <BookCover book={notification.book} /> : <MessageSquarePlus aria-hidden="true" />}
                   </span>
                   <span className="notif__text">
-                    <span className="notif__book">{notification.book?.title ?? 'Book request'}</span>
+                    <span className="notif__book">{titleOf(notification)}</span>
                     <span className="notif__message">{notification.message}</span>
                     <span className="notif__time">{formatRelative(notification.createdAt)}</span>
                   </span>
@@ -303,7 +307,7 @@ export default function NotificationBell({ variant = 'user' }) {
                       {notification.book ? <BookCover book={notification.book} /> : <MessageSquarePlus aria-hidden="true" />}
                     </span>
                     <span className="notif__text">
-                      <span className="notif__book">{notification.book?.title ?? 'Book request'}</span>
+                      <span className="notif__book">{titleOf(notification)}</span>
                       <span className="notif__message">{notification.message}</span>
                       <span className="notif__time">{formatRelative(notification.createdAt)}</span>
                     </span>

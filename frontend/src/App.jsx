@@ -18,6 +18,7 @@ import ReaderDashboard from './pages/reader/ReaderDashboard';
 import CataloguePage from './pages/reader/CataloguePage';
 import BookDetailsPage from './pages/reader/BookDetailsPage';
 import LibraryPage from './pages/reader/LibraryPage';
+import OwnBookPage from './pages/reader/OwnBookPage';
 import RequestsPage from './pages/reader/RequestsPage';
 import ReadingStatsPage from './pages/reader/ReadingStatsPage';
 
@@ -62,7 +63,9 @@ export default function App() {
               <Route index element={<ReaderDashboard />} />
               <Route path="catalogue" element={<CataloguePage />} />
               <Route path="books/:id" element={<BookDetailsPage />} />
+              <Route path="books/:id/edit" element={<OwnBookPage key="edit" />} />
               <Route path="library" element={<LibraryPage />} />
+              <Route path="library/add" element={<OwnBookPage key="add" />} />
               <Route path="requests" element={<RequestsPage />} />
               <Route path="stats" element={<ReadingStatsPage />} />
               <Route path="profile" element={<ProfilePage />} />

@@ -1104,3 +1104,46 @@ ul.request-list:not(.panel__body) {
   margin: var(--space-2) auto 0;
   color: var(--color-accent-text);
 }
+
+/* ---- Readers' own books ---- */
+
+.own-book {
+  max-width: 760px;
+}
+
+.own-book__file {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.own-book__note {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.own-book__note svg,
+.own-book__title svg,
+.own-book__badge svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+
+.own-book__confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.own-book__confirm input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: var(--color-primary);
+}

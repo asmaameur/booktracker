@@ -42,6 +42,9 @@ function toEntryWithBook(row) {
       rating_count: row.rating_count,
       created_at: row.book_created_at,
       updated_at: row.book_updated_at,
+      owner_id: row.owner_id,
+      sharing: row.sharing,
+      sharing_reason: row.sharing_reason,
     }),
   };
 }
@@ -50,7 +53,7 @@ const SELECT_WITH_BOOK = `
   SELECT ${ENTRY_COLUMNS},
          b.title, b.author, b.description, b.cover_image_url, b.pdf_url,
          b.publication_year, b.created_at AS book_created_at, b.updated_at AS book_updated_at,
-         g.name AS genre, r.rating_average, r.rating_count
+         b.owner_id, b.sharing, b.sharing_reason, g.name AS genre, r.rating_average, r.rating_count
   FROM user_books ub
   JOIN books b ON b.id = ub.book_id
   JOIN genres g ON g.id = b.genre_id
@@ -173,6 +176,7 @@ async function deleteForBook(bookId, db = pool) {
   return rowCount;
 }
 
+// For the admin dashboard: readers' private books are not counted.
 async function countByStatus(db = pool) {
   const { rows } = await db.query(
     `SELECT
@@ -180,8 +184,9 @@ async function countByStatus(db = pool) {
        COUNT(*) FILTER (WHERE reading_status = 'to_read')::int AS to_read,
        COUNT(*) FILTER (WHERE reading_status = 'reading')::int AS reading,
        COUNT(*) FILTER (WHERE reading_status = 'read')::int    AS read,
-       COUNT(*) FILTER (WHERE updated_at >= NOW() - INTERVAL '7 days')::int AS active_last_7_days
-     FROM user_books`
+       COUNT(*) FILTER (WHERE ub.updated_at >= NOW() - INTERVAL '7 days')::int AS active_last_7_days
+     FROM user_books ub JOIN books b ON b.id = ub.book_id
+     WHERE b.owner_id IS NULL`
   );
   const row = rows[0];
   return {

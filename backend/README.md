@@ -69,6 +69,8 @@ The full list of endpoints, with request and response examples, is in [API.md](A
 
 Copies of linked PDFs are kept in `uploads/pdf-cache`, up to `PDF_CACHE_MAX_MB` (2048 by default, 0 turns them off). The ones opened longest ago are deleted first. Without `pdf:cache`, a book is copied the first time someone opens it.
 
+Each reader can keep `PRIVATE_BOOKS_MAX` private books (10) with a total of `PRIVATE_BOOKS_MAX_MB` (200).
+
 Covers linked from other websites are copied to `uploads/cover-cache` when the server starts, or when a new one is first shown.
 
 ## Project structure (MVC)
@@ -108,6 +110,7 @@ erDiagram
     books ||--o{ user_books : "is in"
     users ||--o{ bookmarks : "marks pages with"
     books ||--o{ bookmarks : "has"
+    users |o--o{ books : "owns (private)"
     users ||--o{ book_request_supporters : "asks for"
     book_requests ||--o{ book_request_supporters : "is wanted by"
     books |o--o{ book_requests : "answers"
@@ -133,6 +136,11 @@ erDiagram
         text cover_image_url
         text pdf_url
         smallint publication_year
+        int owner_id FK "empty = catalogue"
+        int pdf_size
+        varchar sharing "suggested | declined"
+        text sharing_reason
+        timestamptz suggested_at
         timestamptz created_at
         timestamptz updated_at
     }
@@ -186,6 +194,7 @@ Design choices:
 
 - **`user_books` has a unique `(user_id, book_id)` pair**, so a book can only be in a library once, and each reader's progress is a separate row.
 - **Deleting a user** removes their library and tokens (`ON DELETE CASCADE`). **Deleting a book** is blocked by the database while readers have it (`ON DELETE RESTRICT`); the API asks the admin to confirm, then removes the library entries and the book in one transaction.
+- **A book with an `owner_id` is private to that reader.** Queries for the catalogue use `CATALOGUE_ONLY` and single books are loaded with `findForUser` (both in `models/bookModel.js`); use them in any new query. `tests/private-books.test.js` checks that no route shows someone else's book.
 - **Readers who want the same book share one request**: a unique index allows one waiting request per title and author, so two readers asking at the same moment still end up together.
 - **CHECK constraints** guard the data even if the application has a bug: valid roles and statuses, lowercase emails, pages never beyond the total, sensible publication years.
 - **`updated_at` is set by triggers**, so it is always correct whatever code updates a row.

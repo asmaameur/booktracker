@@ -57,6 +57,10 @@ const env = {
 
   // Room for the server's copies of linked PDFs, in MB (0 turns them off).
   pdfCacheMaxMb: readInteger('PDF_CACHE_MAX_MB', 2048),
+
+  // What each reader may keep as private books.
+  privateBooksMax: readInteger('PRIVATE_BOOKS_MAX', 10),
+  privateBooksMaxMb: readInteger('PRIVATE_BOOKS_MAX_MB', 200),
 };
 
 // Only the API server needs these; database scripts can run without them.

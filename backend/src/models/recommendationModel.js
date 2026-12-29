@@ -1,5 +1,5 @@
 const { pool } = require('../config/db');
-const { BOOK_SELECT, toBook } = require('./bookModel');
+const { BOOK_SELECT, CATALOGUE_ONLY, toBook } = require('./bookModel');
 const { recommend } = require('../services/recommender');
 
 // A reader's link to each book: its place on their shelves and their rating.
@@ -11,6 +11,8 @@ const ACTIVITY_SQL = `
   FULL JOIN reviews rv ON rv.user_id = ub.user_id AND rv.book_id = ub.book_id`;
 
 // Recommendations for one reader; services/recommender.js explains the scoring.
+// The reader's own private books tell something about their taste too; those of
+// other readers are left out everywhere.
 async function forUser(userId, limit, db = pool) {
   const [books, activity, favourites] = await Promise.all([
     db.query(
@@ -22,14 +24,17 @@ async function forUser(userId, limit, db = pool) {
          SELECT AVG(rating)::float8 AS rating_average, COUNT(*)::int AS rating_count FROM reviews WHERE book_id = b.id
        ) r ON TRUE
        LEFT JOIN LATERAL (SELECT COUNT(*)::int AS reader_count FROM user_books WHERE book_id = b.id) u ON TRUE
-       ORDER BY b.id`
+       WHERE ${CATALOGUE_ONLY} OR b.owner_id = $1
+       ORDER BY b.id`,
+      [userId]
     ),
     // Everyone else's activity only matters if they share a book with this reader.
     db.query(
       `WITH activity AS (${ACTIVITY_SQL}),
             mine AS (SELECT book_id FROM activity WHERE user_id = $1)
        SELECT * FROM activity
-       WHERE user_id IN (SELECT user_id FROM activity WHERE book_id IN (SELECT book_id FROM mine))`,
+       WHERE user_id IN (SELECT user_id FROM activity WHERE book_id IN (SELECT book_id FROM mine))
+         AND book_id IN (SELECT b.id FROM books b WHERE ${CATALOGUE_ONLY} OR b.owner_id = $1)`,
       [userId]
     ),
     db.query('SELECT genre_id FROM user_genre_preferences WHERE user_id = $1', [userId]),
@@ -61,7 +66,9 @@ async function forUser(userId, limit, db = pool) {
     day: books.rows[0]?.today,
   });
 
-  const { rows } = await db.query(`${BOOK_SELECT} WHERE b.id = ANY($1::int[])`, [picks.map((pick) => pick.id)]);
+  const { rows } = await db.query(`${BOOK_SELECT} WHERE b.id = ANY($1::int[]) AND ${CATALOGUE_ONLY}`, [
+    picks.map((pick) => pick.id),
+  ]);
   const details = new Map(rows.map((row) => [row.id, toBook(row)]));
   return picks
     .filter((pick) => details.has(pick.id))
@@ -86,7 +93,7 @@ const ALSO_LIKED_SQL = `
     GROUP BY rv.book_id
   ),
   this_book AS (SELECT genre_id, LOWER(TRIM(author)) AS author FROM books WHERE id = $1),
-  catalogue AS (${BOOK_SELECT})
+  catalogue AS (${BOOK_SELECT} WHERE ${CATALOGUE_ONLY})
   SELECT c.*, COALESCE(l.shared_fans, 0) AS shared_fans, LOWER(TRIM(c.author)) = t.author AS same_author
   FROM catalogue c
   CROSS JOIN this_book t

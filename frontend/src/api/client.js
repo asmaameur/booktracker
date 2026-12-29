@@ -90,10 +90,10 @@ export async function request(path, { method = 'GET', body, query, signal, keepa
 
 // Uploads one file (a cover image or a PDF) as the raw request body, with the
 // file's own type. Answers like `request` (JSON, or an ApiError).
-export async function uploadFile(path, file, { signal } = {}) {
+export async function uploadFile(path, file, { signal, query } = {}) {
   let response;
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(buildUrl(path, query), {
       method: 'POST',
       signal,
       headers: { Accept: 'application/json', 'Content-Type': file.type || 'application/octet-stream', ...authHeaders() },

@@ -202,6 +202,8 @@ CREATE TRIGGER reviews_set_updated_at
 --   review_removed -> the review's author, when an admin deletes their review
 --   new_request -> every admin, when a reader asks for a book
 --   request_added, request_declined -> the readers who asked for the book
+--   new_suggestion -> every admin, when a reader suggests their own book
+--   suggestion_accepted, suggestion_declined -> that reader
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -211,13 +213,15 @@ CREATE TABLE IF NOT EXISTS notifications (
   message    TEXT        NOT NULL,
   is_read    BOOLEAN     NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed', 'new_request', 'request_added', 'request_declined'))
+  CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed', 'new_request', 'request_added', 'request_declined',
+                  'new_suggestion', 'suggestion_accepted', 'suggestion_declined'))
 );
 
 -- Older databases have a shorter list of types: replace the check so every
 -- type above is allowed.
 ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
-ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed', 'new_request', 'request_added', 'request_declined'));
+ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN ('new_book', 'new_review', 'review_removed', 'new_request', 'request_added', 'request_declined',
+                  'new_suggestion', 'suggestion_accepted', 'suggestion_declined'));
 
 CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS notifications_user_unread_idx  ON notifications (user_id) WHERE NOT is_read;
@@ -407,3 +411,24 @@ CREATE TABLE IF NOT EXISTS book_request_supporters (
 );
 
 CREATE INDEX IF NOT EXISTS book_request_supporters_user_id_idx ON book_request_supporters (user_id);
+
+-- ===========================================================================
+-- Private books: a book with an owner is a reader's own upload and only that
+-- reader sees it. Books without an owner are the catalogue.
+--   sharing: 'suggested' (admins can open it and answer), 'declined', or empty
+-- Accepting a suggestion empties owner_id.
+-- ===========================================================================
+ALTER TABLE books ADD COLUMN IF NOT EXISTS owner_id INTEGER REFERENCES users (id) ON DELETE CASCADE;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS pdf_size INTEGER;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS sharing VARCHAR(10);
+ALTER TABLE books ADD COLUMN IF NOT EXISTS sharing_reason TEXT;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS suggested_at TIMESTAMPTZ;
+
+ALTER TABLE books DROP CONSTRAINT IF EXISTS books_sharing_check;
+ALTER TABLE books ADD CONSTRAINT books_sharing_check
+  CHECK (sharing IS NULL OR (owner_id IS NOT NULL AND sharing IN ('suggested', 'declined')));
+
+CREATE INDEX IF NOT EXISTS books_owner_id_idx ON books (owner_id) WHERE owner_id IS NOT NULL;
+
+COMMENT ON COLUMN books.owner_id IS 'Empty for catalogue books; otherwise the only reader who may see the book';
+COMMENT ON COLUMN books.pdf_size IS 'Bytes of a reader''s upload, counted towards their limit';

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Bookmark, Library, Search, SearchX, Trash2 } from 'lucide-react';
+import { BookOpen, Bookmark, Library, Lock, Search, SearchX, Trash2, Upload } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import BookCover from '../../components/books/BookCover';
+import { DeleteOwnBookDialog } from '../../components/books/OwnBookPanel';
 import PageTracker from '../../components/books/PageTracker';
 import Modal, { ConfirmDialog } from '../../components/ui/Modal';
 import { PageHeader, ProgressMeter, StatusBadge } from '../../components/ui/Display';
@@ -71,6 +72,11 @@ function LibraryItem({ entry, onStatusChange, onTrack, onRemove, busy }) {
         </div>
         <div className="library-item__status">
           <StatusBadge status={entry.readingStatus} />
+          {book.isPrivate && (
+            <span className="badge badge--muted own-book__badge">
+              <Lock aria-hidden="true" /> {book.sharing === 'suggested' ? 'Suggested' : 'Private'}
+            </span>
+          )}
           <span className="muted library-item__updated">Updated {formatRelative(entry.updatedAt)}</span>
         </div>
         <ProgressMeter
@@ -118,9 +124,9 @@ function LibraryItem({ entry, onStatusChange, onTrack, onRemove, busy }) {
           size="sm"
           icon={Trash2}
           onClick={() => onRemove(entry)}
-          aria-label={`Remove ${book.title} from my library`}
+          aria-label={book.isPrivate ? `Delete my book ${book.title}` : `Remove ${book.title} from my library`}
         >
-          Remove
+          {book.isPrivate ? 'Delete' : 'Remove'}
         </Button>
       </div>
     </li>
@@ -188,9 +194,14 @@ export default function LibraryPage() {
         title="My Library"
         description="Only you can see this library. Change a book's status as you read; your page is saved automatically in the PDF reader."
         actions={
-          <Button as={Link} to="/app/catalogue" variant="secondary">
-            Find more books
-          </Button>
+          <>
+            <Button as={Link} to="/app/catalogue" variant="secondary">
+              Find more books
+            </Button>
+            <Button as={Link} to="/app/library/add" variant="secondary" icon={Upload}>
+              Add my own book
+            </Button>
+          </>
         }
       />
 
@@ -281,6 +292,15 @@ export default function LibraryPage() {
         )}
       </div>
 
+      <DeleteOwnBookDialog
+        book={toRemove?.book.isPrivate ? toRemove.book : null}
+        onClose={() => setToRemove(null)}
+        onDeleted={() => {
+          setToRemove(null);
+          library.reload();
+        }}
+      />
+
       <Modal open={Boolean(toTrack)} title={toTrack?.book.title} onClose={() => setToTrack(null)}>
         {toTrack && (
           <PageTracker
@@ -294,7 +314,7 @@ export default function LibraryPage() {
       </Modal>
 
       <ConfirmDialog
-        open={Boolean(toRemove)}
+        open={Boolean(toRemove) && !toRemove.book.isPrivate}
         title="Remove this book?"
         confirmLabel="Remove"
         loading={removing}

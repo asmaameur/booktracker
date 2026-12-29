@@ -36,8 +36,8 @@ Tokens last 1 day by default (`expiresAt` in the login response). Logging out is
 | 401 | `INVALID_CREDENTIALS` | Only from `/auth/login`: wrong email or password. Stay on the login page |
 | 403 | `EMAIL_NOT_VERIFIED` | Offer to resend the verification email |
 | 403 | `FORBIDDEN`, `CANNOT_DELETE_ADMIN` | The role is not allowed to do this |
-| 404 | `NOT_FOUND`, `BOOK_NOT_FOUND`, `COVER_NOT_FOUND`, `NOT_IN_LIBRARY`, `PDF_MISSING`, `USER_NOT_FOUND`, `REVIEW_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`, `REQUEST_NOT_FOUND` | The item does not exist |
-| 409 | `EMAIL_TAKEN`, `ALREADY_IN_LIBRARY`, `BOOK_IN_LIBRARIES`, `BOOK_EXISTS`, `REQUEST_CLOSED`, `DUPLICATE`, `CONFLICT` | Conflicts with existing data |
+| 404 | `NOT_FOUND`, `BOOK_NOT_FOUND`, `COVER_NOT_FOUND`, `NOT_IN_LIBRARY`, `PDF_MISSING`, `USER_NOT_FOUND`, `REVIEW_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`, `REQUEST_NOT_FOUND`, `SUGGESTION_NOT_FOUND` | The item does not exist |
+| 409 | `EMAIL_TAKEN`, `ALREADY_IN_LIBRARY`, `BOOK_IN_LIBRARIES`, `BOOK_EXISTS`, `REQUEST_CLOSED`, `PRIVATE_BOOKS_LIMIT`, `PRIVATE_BOOK`, `BOOK_SUGGESTED`, `DUPLICATE`, `CONFLICT` | Conflicts with existing data |
 | 413 | `FILE_TOO_LARGE`, `PAYLOAD_TOO_LARGE` | The uploaded file or the request body is over the limit |
 | 429 | `RATE_LIMITED` | Too many attempts on `/auth`; wait and retry |
 | 416 | `INVALID_RANGE` | The requested part of the PDF does not exist |
@@ -58,7 +58,8 @@ Tokens last 1 day by default (`expiresAt` in the login response). Logging out is
   "coverImageUrl": "https://covers.openlibrary.org/b/isbn/9780141439846-L.jpg",
   "coverPath": "/covers/5b1f…e0",
   "pdfUrl": "https://www.planetebook.com/free-ebooks/dracula.pdf",
-  "hasPdf": true, "publicationYear": 1897, "createdAt": "…", "updatedAt": "…" }
+  "hasPdf": true, "publicationYear": 1897, "createdAt": "…", "updatedAt": "…",
+  "isPrivate": false, "sharing": null, "sharingReason": null }
 
 // Library entry (one book in a reader's library)
 { "id": 9, "bookId": 5, "readingStatus": "reading", "currentPage": 7, "totalPages": 100,
@@ -610,6 +611,8 @@ Notifications are stored in the database, so they are waiting after being offlin
 | `new_request` | Every admin | A reader asks for a book nobody asked for yet |
 | `request_added` | The readers who asked for the book | An admin adds it. They get this instead of `new_book` |
 | `request_declined` | The readers who asked for the book | An admin declines the request, with the reason if given |
+| `new_suggestion` | Every admin | A reader suggests a private book. Removed once it is answered or taken back |
+| `suggestion_accepted`, `suggestion_declined` | That reader | An admin answers. `book` is null if the admin deleted the book |
 
 The notification is saved in the same transaction as the book, the review or the request. `book` is null for `new_request` and `request_declined`.
 
@@ -671,6 +674,31 @@ Readers ask for books that are not in the catalogue. Readers who want the same b
 To accept a request, add the book with `POST /books` and `"requestId": 3`. Without `requestId`, waiting requests with the same title and author are still answered.
 
 A request that was already answered gives 409 `REQUEST_CLOSED`.
+
+## Readers' own books
+
+A reader can upload a PDF that only they can see. It is a normal Book with `"isPrivate": true`, so reading it, progress and bookmarks use the usual routes. For everyone else it answers 404, and it never appears in the catalogue, recommendations or statistics.
+
+`sharing` is `null`, `"suggested"` (admins can open the book and answer) or `"declined"` (with an optional `sharingReason`).
+
+### Reader
+
+| Route | What it does |
+| ----- | ------------ |
+| `GET /my-books` | `{ books, usage: { books, bytes, maxBooks, maxBytes } }` |
+| `POST /my-books?title=&author=&genre=&publicationYear=` | The body is the PDF (`Content-Type: application/pdf`, up to 100 MB). **201** `{ book, message }`; it is added to the reader's library. 409 `BOOK_EXISTS` with `bookId`, or `PRIVATE_BOOKS_LIMIT` |
+| `PUT /my-books/:id` | Body `{ title, author, genre, publicationYear? }`. 409 `BOOK_SUGGESTED` while it is suggested |
+| `DELETE /my-books/:id` | Deletes the book, its file, progress and bookmarks. `DELETE /library/:bookId` answers 409 `PRIVATE_BOOK` for these books |
+| `PUT /my-books/:id/suggestion` | Body `{ "confirmRights": true }`: the reader confirms the book may be shared freely |
+| `DELETE /my-books/:id/suggestion` | Takes the suggestion back |
+
+### Admin
+
+| Route | What it does |
+| ----- | ------------ |
+| `GET /admin/suggestions` | `{ suggestions }`: Books with `readerName`, `pdfSize` and `suggestedAt`, oldest first. `GET /books/:id` and `/books/:id/pdf` work for them |
+| `POST /admin/suggestions/:id/accept` | The book joins the catalogue, matching requests are answered and readers are notified. The reader keeps their progress. **200** `{ book, notifiedReaders, message }`. 409 `BOOK_EXISTS` |
+| `POST /admin/suggestions/:id/decline` | Body `{ reason?, deleteBook? }`. The reader keeps the book unless `deleteBook` is true |
 
 ## Favourite genres and recommendations — *Reader*
 

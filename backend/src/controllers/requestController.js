@@ -3,6 +3,7 @@ const HttpError = require('../utils/HttpError');
 const { parseId } = require('../middleware/validate');
 const bookModel = require('../models/bookModel');
 const bookRequestModel = require('../models/bookRequestModel');
+const privateBookModel = require('../models/privateBookModel');
 const notificationModel = require('../models/notificationModel');
 
 function requestNotFound() {
@@ -82,11 +83,12 @@ async function withdrawSupport(req, res) {
 
 // GET /api/admin/requests?status= (admin)
 async function listForAdmin(req, res) {
-  const [requests, counts] = await Promise.all([
+  const [requests, counts, suggestions] = await Promise.all([
     bookRequestModel.listByStatus(req.validated.status),
     bookRequestModel.countByStatus(),
+    privateBookModel.countSuggested(),
   ]);
-  res.json({ requests, counts });
+  res.json({ requests, counts: { ...counts, suggestions } });
 }
 
 // GET /api/admin/requests/:id (admin): fills in the "Add a book" form.

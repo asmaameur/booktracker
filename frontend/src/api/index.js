@@ -58,6 +58,19 @@ export const adminApi = {
   requests: (status, signal) => request('/admin/requests', { query: { status }, signal }),
   request: (id, signal) => request(`/admin/requests/${id}`, { signal }),
   declineRequest: (id, reason) => request(`/admin/requests/${id}/decline`, { method: 'POST', body: { reason } }),
+  suggestions: (signal) => request('/admin/suggestions', { signal }),
+  acceptSuggestion: (id) => request(`/admin/suggestions/${id}/accept`, { method: 'POST' }),
+  declineSuggestion: (id, data) => request(`/admin/suggestions/${id}/decline`, { method: 'POST', body: data }),
+};
+
+// A reader's own uploads, which only they can see.
+export const ownBooksApi = {
+  list: (signal) => request('/my-books', { signal }),
+  upload: (details, file) => uploadFile('/my-books', file, { query: details }),
+  update: (id, details) => request(`/my-books/${id}`, { method: 'PUT', body: details }),
+  remove: (id) => request(`/my-books/${id}`, { method: 'DELETE' }),
+  suggest: (id) => request(`/my-books/${id}/suggestion`, { method: 'PUT', body: { confirmRights: true } }),
+  withdraw: (id) => request(`/my-books/${id}/suggestion`, { method: 'DELETE' }),
 };
 
 // Books that readers would like in the catalogue.

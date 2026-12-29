@@ -18,8 +18,18 @@ async function removeCopy(link) {
   await Promise.all([linkedPdf.removeCopy(link), linkedCover.removeCopy(link)]);
 }
 
-async function findBookOr404(rawId) {
-  const book = await bookModel.findById(parseId(rawId, 'book id'));
+// Another reader's private book answers 404, as if it did not exist.
+async function findBookOr404(req) {
+  const id = parseId(req.params.id, 'book id');
+  return assertFound(await bookModel.findForUser(id, req.user));
+}
+
+// Admins only change catalogue books; suggestions are answered first.
+async function findCatalogueBookOr404(req) {
+  return assertFound(await bookModel.findInCatalogue(parseId(req.params.id, 'book id')));
+}
+
+function assertFound(book) {
   if (!book) {
     throw new HttpError(404, 'This book does not exist or has been removed.', { code: 'BOOK_NOT_FOUND' });
   }
@@ -49,7 +59,7 @@ async function listBooks(req, res) {
 // Readers also get their own library entry for the book (or null); admins get
 // how many readers have it, which matters before deleting it.
 async function getBook(req, res) {
-  const book = await findBookOr404(req.params.id);
+  const book = await findBookOr404(req);
 
   if (req.user.role === 'admin') {
     res.json({ book, readerCount: await userBookModel.countForBook(book.id) });
@@ -64,7 +74,7 @@ async function getBook(req, res) {
 // GET /api/books/:id/similar (any): "Readers also liked".
 // basedOnReaders is false when the list only comes from the same genre.
 async function similarBooks(req, res) {
-  const book = await findBookOr404(req.params.id);
+  const book = await findBookOr404(req);
   const books = await recommendationModel.alsoLiked(book.id, 6);
   res.json({ books, basedOnReaders: books.some((b) => b.similarity.sharedFans > 0) });
 }
@@ -77,7 +87,7 @@ async function createBook(req, res) {
   const { book, notified } = await withTransaction(async (client) => {
     const created = await bookModel.create(input, client);
     const requestIds = await bookRequestModel.fulfil(created, input.requestId, client);
-    const count = await notificationModel.notifyReadersOfNewBook(created, requestIds, client);
+    const count = await notificationModel.notifyReadersOfNewBook(created, { requestIds }, client);
     return { book: created, notified: count };
   });
   res.status(201).json({ book, notifiedReaders: notified, message: `"${book.title}" has been added to the catalogue.` });
@@ -85,7 +95,7 @@ async function createBook(req, res) {
 
 // PUT /api/books/:id (admin)
 async function updateBook(req, res) {
-  const before = await findBookOr404(req.params.id);
+  const before = await findCatalogueBookOr404(req);
   const book = await bookModel.update(before.id, await withGenreId(req.validated));
   if (!book) {
     throw new HttpError(404, 'This book does not exist or has been removed.', { code: 'BOOK_NOT_FOUND' });
@@ -99,7 +109,7 @@ async function updateBook(req, res) {
 // A book that readers have in their library is only deleted when the admin
 // confirms with ?force=true; their entries and progress are removed with it.
 async function deleteBook(req, res) {
-  const book = await findBookOr404(req.params.id);
+  const book = await findCatalogueBookOr404(req);
   const readerCount = await userBookModel.countForBook(book.id);
   const force = req.query.force === 'true';
 
@@ -153,7 +163,7 @@ function sendPdfFile(res, file, headers) {
 // login. The viewer can ask for parts of the file (Range), so the first page
 // shows without downloading the whole book.
 async function streamPdf(req, res) {
-  const book = await findBookOr404(req.params.id);
+  const book = await findBookOr404(req);
   if (!book.pdfUrl) {
     throw pdfError(404, 'No PDF is available for this book yet.', 'PDF_MISSING');
   }
